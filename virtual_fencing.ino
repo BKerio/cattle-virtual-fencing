@@ -1,0 +1,441 @@
+#include <WiFi.h>
+#include <Firebase_ESP_Client.h>
+#include <addons/RTDBHelper.h>
+#include <TinyGPSPlus.h>
+#include <HardwareSerial.h>
+
+// ─────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────
+#define WIFI_SSID      "WIFI SSID"
+#define WIFI_PASSWORD  "WIFI PASSWORD"
+#define API_KEY        "FIREBASE API_KEY"
+#define DATABASE_URL   "FIREBASE DATABASE_URL"
+
+#define COW_ID   "cow001"
+#define COW_NAME "Bella"
+#define COW_TAG  "#001"
+
+// ─────────────────────────────────────────
+// PINS
+// ─────────────────────────────────────────
+#define GPS_RX_PIN  26
+#define GPS_TX_PIN  27
+#define BUZZER_PIN  25
+#define MOTOR_PIN   32
+#define GPS_BAUD    9600
+
+// ─────────────────────────────────────────
+// TIMINGS
+// ─────────────────────────────────────────
+#define GPS_PUSH_MS      3000
+#define SETTINGS_LOAD_MS 10000
+
+// ─────────────────────────────────────────
+// FIREBASE
+// ─────────────────────────────────────────
+FirebaseData   fbData;
+FirebaseData   fbStream;
+FirebaseAuth   fbAuth;
+FirebaseConfig fbConfig;
+
+// ─────────────────────────────────────────
+// GPS
+// ─────────────────────────────────────────
+TinyGPSPlus    gps;
+HardwareSerial gpsSerial(2);
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+unsigned long lastGPSPush      = 0;
+unsigned long lastSettingsLoad = 0;
+unsigned long beepTimer        = 0;
+
+bool   firebaseReady = false;
+bool   cowOutside    = false;
+bool   beepPhase     = false;
+bool   gpsFixed      = false;
+float  lastLat       = 0;
+float  lastLng       = 0;
+String lastStatus    = "";
+String lastZoneKey   = "";
+
+unsigned long beepOnMs  = 500;
+unsigned long beepOffMs = 3000;
+
+// ─────────────────────────────────────────
+// FIREBASE PATHS
+// ─────────────────────────────────────────
+String cowPath      = "/cows/" + String(COW_ID);
+String settingsPath = "/settings";
+String zonesPath    = "/zones";
+
+// ─────────────────────────────────────────
+// POLYGON FENCE
+// ─────────────────────────────────────────
+#define MAX_FENCE_POINTS 20
+double fenceLat[MAX_FENCE_POINTS];
+double fenceLng[MAX_FENCE_POINTS];
+int    fencePointCount = 0;
+bool   fenceLoaded     = false;
+
+// ─────────────────────────────────────────
+// FORWARD DECLARATIONS
+// ─────────────────────────────────────────
+void stopAll();
+void connectWiFi();
+void loadSettings();
+void loadFence();
+void initCow();
+void feedGPS();
+void pushGPS();
+void runBeepPattern();
+void setCowBreached();
+void setCowSafe();
+
+// ─────────────────────────────────────────
+// FIREBASE TOKEN CALLBACK
+// ─────────────────────────────────────────
+void tokenCB(TokenInfo info) {
+  if (info.status == token_status_ready) {
+    firebaseReady = true;
+    Serial.println("\n[FB] Ready");
+  }
+}
+
+// ─────────────────────────────────────────
+// SETUP
+// ─────────────────────────────────────────
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  Serial.println("\n============================");
+  Serial.println("  VirtualFence Starting");
+  Serial.println("============================");
+
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(MOTOR_PIN,  OUTPUT);
+  stopAll();
+
+  gpsSerial.begin(GPS_BAUD, SERIAL_8N1, GPS_RX_PIN, GPS_TX_PIN);
+  Serial.println("[GPS] UART2 started");
+
+  connectWiFi();
+
+  fbConfig.api_key               = API_KEY;
+  fbConfig.database_url          = DATABASE_URL;
+  fbConfig.token_status_callback = tokenCB;
+  Firebase.begin(&fbConfig, &fbAuth);
+  Firebase.reconnectWiFi(true);
+  Firebase.signUp(&fbConfig, &fbAuth, "", "");
+
+  unsigned long t = millis();
+  while (!firebaseReady && millis() - t < 10000) {
+    delay(300); Serial.print(".");
+  }
+  Serial.println();
+
+  if (firebaseReady) {
+    loadSettings();
+    loadFence();
+    initCow();
+  }
+  Serial.println("[READY]\n");
+}
+
+// ─────────────────────────────────────────
+// LOOP
+// ─────────────────────────────────────────
+void loop() {
+  feedGPS();
+
+  if (!firebaseReady && Firebase.ready()) {
+    firebaseReady = true;
+    loadSettings();
+    loadFence();
+    initCow();
+  }
+
+  if (millis() - lastSettingsLoad > SETTINGS_LOAD_MS) {
+    lastSettingsLoad = millis();
+    loadSettings();
+    loadFence();
+  }
+
+  if (millis() - lastGPSPush >= GPS_PUSH_MS) {
+    lastGPSPush = millis();
+    pushGPS();
+  }
+
+  runBeepPattern();
+
+  if (WiFi.status() != WL_CONNECTED) connectWiFi();
+}
+
+// ─────────────────────────────────────────
+// POINT-IN-POLYGON — Ray casting algorithm
+// Returns true if (lat,lng) is INSIDE polygon
+// ─────────────────────────────────────────
+bool isInsideFence(double lat, double lng) {
+  if (fencePointCount < 3) return true;
+
+  bool inside = false;
+  int  j      = fencePointCount - 1;
+
+  for (int i = 0; i < fencePointCount; i++) {
+    if (((fenceLat[i] > lat) != (fenceLat[j] > lat)) &&
+        (lng < (fenceLng[j] - fenceLng[i]) *
+               (lat - fenceLat[i]) /
+               (fenceLat[j] - fenceLat[i]) + fenceLng[i])) {
+      inside = !inside;
+    }
+    j = i;
+  }
+  return inside;
+}
+
+// ─────────────────────────────────────────
+// LOAD FENCE
+// ─────────────────────────────────────────
+void loadFence() {
+  if (!firebaseReady) return;
+
+  Serial.println("[Fence] Loading from Firebase...");
+
+  if (!Firebase.RTDB.getJSON(&fbData, zonesPath.c_str())) {
+    Serial.println("[Fence] No zones found");
+    fenceLoaded = false;
+    return;
+  }
+
+  FirebaseJson    &zonesJson = fbData.jsonObject();
+  FirebaseJsonData zoneData;
+  size_t zoneCount = zonesJson.iteratorBegin();
+
+  if (zoneCount == 0) {
+    Serial.println("[Fence] No zones in database");
+    zonesJson.iteratorEnd();
+    fenceLoaded = false;
+    return;
+  }
+
+  String zoneKey, zoneVal;
+  int    zoneType;
+  zonesJson.iteratorGet(0, zoneType, zoneKey, zoneVal);
+  zonesJson.iteratorEnd();
+
+  // Skip if same zone already loaded
+  if (fenceLoaded && zoneKey == lastZoneKey) {
+    Serial.println("[Fence] Already loaded — skipping");
+    return;
+  }
+
+  Serial.println("[Fence] Using zone: " + zoneKey);
+
+  fencePointCount = 0;
+
+  for (int i = 0; i < MAX_FENCE_POINTS; i++) {
+    String latPath = zonesPath + "/" + zoneKey + "/path/" + i + "/lat";
+    String lngPath = zonesPath + "/" + zoneKey + "/path/" + i + "/lng";
+
+    if (!Firebase.RTDB.getDouble(&fbData, latPath.c_str())) {
+      Serial.printf("[Fence] No point at index %d — done\n", i);
+      break;
+    }
+    double lat = fbData.doubleData();
+
+    if (!Firebase.RTDB.getDouble(&fbData, lngPath.c_str())) {
+      Serial.printf("[Fence] Point %d missing lng — skipping\n", i);
+      continue;
+    }
+    double lng = fbData.doubleData();
+
+    if (lat == 0.0 || lng == 0.0) {
+      Serial.printf("[Fence] Point %d: zero coords — skipping\n", i);
+      continue;
+    }
+
+    fenceLat[fencePointCount] = lat;
+    fenceLng[fencePointCount] = lng;
+    Serial.printf("[Fence] Point %d: %.8f, %.8f\n", fencePointCount, lat, lng);
+    fencePointCount++;
+  }
+
+  if (fencePointCount >= 3) {
+    fenceLoaded = true;
+    lastZoneKey = zoneKey;
+    Serial.println("[Fence] Loaded " + String(fencePointCount) + " points OK");
+  } else {
+    fenceLoaded = false;
+    Serial.println("[Fence] Not enough points — found: " + String(fencePointCount));
+  }
+}
+
+// ─────────────────────────────────────────
+// BUZZER / MOTOR
+// ─────────────────────────────────────────
+void stopAll() {
+  digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(MOTOR_PIN,  LOW);
+  beepPhase = false;
+}
+
+void runBeepPattern() {
+  if (!cowOutside) return;
+  unsigned long now = millis();
+  if (beepPhase) {
+    if (now - beepTimer >= beepOnMs) {
+      beepPhase = false;
+      digitalWrite(BUZZER_PIN, LOW);
+      beepTimer = now;
+    }
+  } else {
+    if (now - beepTimer >= beepOffMs) {
+      beepPhase = true;
+      digitalWrite(BUZZER_PIN, HIGH);
+      beepTimer = now;
+    }
+  }
+}
+
+void setCowBreached() {
+  cowOutside = true;
+  digitalWrite(MOTOR_PIN,  HIGH);
+  beepPhase = true;
+  digitalWrite(BUZZER_PIN, HIGH);
+  beepTimer = millis();
+  Serial.println("[BREACH] Motor ON + Buzzer beeping");
+}
+
+void setCowSafe() {
+  cowOutside = false;
+  stopAll();
+  Serial.println("[SAFE] Motor OFF + Buzzer OFF");
+}
+
+// ─────────────────────────────────────────
+// LOAD SETTINGS
+// ─────────────────────────────────────────
+void loadSettings() {
+  if (!firebaseReady) return;
+  if (!Firebase.RTDB.getJSON(&fbData, settingsPath.c_str())) {
+    Serial.println("[Settings] Using defaults");
+    return;
+  }
+  FirebaseJson    &json = fbData.jsonObject();
+  FirebaseJsonData result;
+
+  json.get(result, "buzzerDelay");
+  if (result.success) {
+    String v = result.stringValue;
+    v.replace(" s", ""); v.trim();
+    int s = v.toInt();
+    beepOffMs = (s >= 1) ? (unsigned long)s * 1000UL : 1000UL;
+    Serial.println("[Settings] Beep gap: " + String(beepOffMs) + "ms");
+  }
+}
+
+// ─────────────────────────────────────────
+// WIFI
+// ─────────────────────────────────────────
+void connectWiFi() {
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  Serial.print("[WiFi] Connecting");
+  int t = 0;
+  while (WiFi.status() != WL_CONNECTED && t < 40) {
+    delay(500); Serial.print("."); t++;
+  }
+  Serial.println(WiFi.status() == WL_CONNECTED ?
+    " OK: " + WiFi.localIP().toString() : " FAILED");
+}
+
+// ─────────────────────────────────────────
+// INIT COW
+// ─────────────────────────────────────────
+void initCow() {
+  if (Firebase.RTDB.getJSON(&fbData, cowPath.c_str())) {
+    Serial.println("[FB] Cow exists");
+    return;
+  }
+  FirebaseJson json;
+  json.set("name",      COW_NAME);
+  json.set("tag",       COW_TAG);
+  json.set("latitude",  0.0);
+  json.set("longitude", 0.0);
+  json.set("battery",   85);
+  json.set("signal",    "Strong");
+  json.set("status",    "safe");
+  json.set("buzzer",    false);
+  json.set("motor",     false);
+  json.set("activity",  "Unknown");
+  json.set("speed",     0.0);
+  Firebase.RTDB.setJSON(&fbData, cowPath.c_str(), &json);
+  Serial.println("[FB] Cow created");
+}
+
+// ─────────────────────────────────────────
+// FEED GPS
+// ─────────────────────────────────────────
+void feedGPS() {
+  while (gpsSerial.available()) gps.encode(gpsSerial.read());
+  if (gps.location.isValid()) {
+    lastLat  = gps.location.lat();
+    lastLng  = gps.location.lng();
+    gpsFixed = true;
+  }
+  if (gps.location.age() > 5000) gpsFixed = false;
+}
+
+// ─────────────────────────────────────────
+// PUSH GPS + FENCE CHECK
+// ─────────────────────────────────────────
+void pushGPS() {
+  if (!Firebase.ready()) return;
+
+  int    rssi = WiFi.RSSI();
+  String sig  = rssi > -55 ? "Strong" : rssi > -70 ? "Medium" : "Weak";
+  float  spd  = (gpsFixed && gps.speed.isValid()) ? gps.speed.kmph() : 0.0;
+  String act  = "Resting";
+  if      (spd > 3.0) act = "Running";
+  else if (spd > 0.5) act = "Moving";
+  else if (gpsFixed)  act = "Grazing";
+
+  String newStatus = lastStatus.isEmpty() ? "safe" : lastStatus;
+
+  if (gpsFixed && fenceLoaded) {
+    bool inside = isInsideFence(lastLat, lastLng);
+    newStatus   = inside ? "safe" : "breach";
+    Serial.printf("[GPS] %.6f, %.6f — %s fence\n",
+                  lastLat, lastLng, inside ? "INSIDE" : "OUTSIDE");
+  } else if (gpsFixed && !fenceLoaded) {
+    Serial.println("[GPS] Fix OK but no fence loaded yet");
+  } else {
+    Serial.println("[GPS] No fix");
+  }
+
+  if (newStatus != lastStatus) {
+    lastStatus = newStatus;
+    Serial.println("[STATUS] → " + newStatus);
+    if (newStatus == "breach") setCowBreached();
+    else                       setCowSafe();
+  }
+
+  FirebaseJson upd;
+  upd.set("battery",  85);
+  upd.set("signal",   sig);
+  upd.set("status",   newStatus);
+  upd.set("buzzer",   cowOutside);
+  upd.set("motor",    cowOutside);
+
+  if (gpsFixed) {
+    upd.set("latitude",  lastLat);
+    upd.set("longitude", lastLng);
+    upd.set("speed",     spd);
+    upd.set("activity",  act);
+  } else {
+    upd.set("activity", "Searching GPS...");
+  }
+
+  Firebase.RTDB.updateNode(&fbData, cowPath.c_str(), &upd);
+}

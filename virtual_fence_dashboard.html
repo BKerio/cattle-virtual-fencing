@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>VirtualFence — Smart Cattle Monitoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#060a0f;--bg2:#0b1117;--bg3:#111820;--bg4:#18202a;--bg5:#1d2733;
+  --border:#1a2535;--border2:#233044;
+  --text:#e2eaf5;--text2:#6e8aaa;--text3:#3d5470;
+  --green:#00d97e;--gbg:rgba(0,217,126,.08);--gb:rgba(0,217,126,.22);
+  --red:#f04f4f;--rbg:rgba(240,79,79,.09);--rb:rgba(240,79,79,.25);
+  --amber:#f0a500;--abg:rgba(240,165,0,.09);--ab:rgba(240,165,0,.25);
+  --blue:#3db8f5;--bbg:rgba(61,184,245,.09);--bb:rgba(61,184,245,.25);
+  --accent:#1a6ef7;--accent2:#155edc;--r:8px;--rl:12px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow:hidden;font-size:13px;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.shell{display:flex;height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:228px;min-width:228px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;}
+.logo{padding:14px 15px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.logo-icon{width:33px;height:33px;border-radius:9px;background:linear-gradient(135deg,#1a6ef7,#0ab5e8);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-name{font-size:14px;font-weight:700;letter-spacing:-.2px;}
+.logo-ver{font-size:9px;color:var(--green);font-family:'JetBrains Mono',monospace;background:var(--gbg);border:1px solid var(--gb);border-radius:3px;padding:1px 5px;display:inline-block;margin-top:2px;}
+.nav{padding:10px 8px;flex:1;overflow-y:auto;}
+.nlabel{font-size:9px;font-weight:700;letter-spacing:1.1px;color:var(--text3);text-transform:uppercase;padding:9px 8px 4px;}
+.nitem{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--text2);font-size:12px;font-weight:500;margin-bottom:1px;transition:all .14s;}
+.nitem svg{flex-shrink:0;opacity:.65;transition:opacity .14s;}
+.nitem:hover{background:var(--bg3);color:var(--text);}
+.nitem:hover svg{opacity:1;}
+.nitem.active{background:rgba(26,110,247,.1);color:var(--blue);border:1px solid rgba(61,184,245,.12);}
+.nitem.active svg{opacity:1;}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;font-weight:700;font-family:'JetBrains Mono',monospace;display:none;}
+.herd-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 5px;border-top:1px solid var(--border);}
+.herd-lbl{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--text3);text-transform:uppercase;}
+.herd-cnt{font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--blue);}
+.cscroll{overflow-y:auto;max-height:200px;padding:0 8px 8px;}
+.citem{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:1px;transition:all .13s;}
+.citem:hover{background:var(--bg3);}
+.citem.sel{background:var(--bg4);border:1px solid var(--border2);}
+.cavatar{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;}
+.cname{font-size:11px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cpip{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* TOPBAR */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{height:51px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 17px;flex-shrink:0;}
+.tbl{display:flex;align-items:center;gap:10px;}
+.tb-title{font-size:14px;font-weight:700;letter-spacing:-.2px;}
+.live-badge{display:flex;align-items:center;gap:5px;background:var(--gbg);border:1px solid var(--gb);border-radius:20px;padding:3px 9px;font-size:9px;font-weight:700;color:var(--green);font-family:'JetBrains Mono',monospace;}
+.lpulse{width:5px;height:5px;border-radius:50%;background:var(--green);animation:lp 1.8s infinite;}
+@keyframes lp{0%,100%{opacity:1;}50%{opacity:.25;}}
+.tbr{display:flex;align-items:center;gap:6px;}
+.btn{padding:6px 13px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .14s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover{background:var(--bg4);border-color:var(--text2);}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn.pri:hover{background:var(--accent2);}
+.btn.danger{background:var(--rbg);border-color:var(--rb);color:var(--red);}
+.btn.danger:hover{background:rgba(240,79,79,.16);}
+.btn.gout{background:var(--gbg);border-color:var(--gb);color:var(--green);}
+.btn.gout:hover{background:rgba(0,217,126,.14);}
+.btn.draw{background:var(--bbg);border-color:var(--bb);color:var(--blue);animation:dblink 1.4s infinite;}
+@keyframes dblink{0%,100%{border-color:var(--blue);}50%{border-color:rgba(61,184,245,.15);}}
+
+/* CONTENT */
+.content{flex:1;display:flex;overflow:hidden;position:relative;}
+#map{flex:1;min-width:0;position:relative;}
+
+/* DRAW BANNER */
+.dbanner{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(6,10,15,.94);border:1px solid var(--bb);border-radius:10px;padding:9px 14px;display:none;align-items:center;gap:10px;z-index:500;backdrop-filter:blur(8px);white-space:nowrap;}
+.dbanner.show{display:flex;}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);animation:lp 1s infinite;flex-shrink:0;}
+.db-txt{font-size:11px;color:var(--blue);font-weight:700;}
+.db-hint{font-size:10px;color:var(--text3);}
+
+/* PANEL */
+.panel{width:298px;min-width:298px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.ptabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.ptab{flex:1;padding:12px 4px;text-align:center;font-size:10px;font-weight:700;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .14s;text-transform:uppercase;letter-spacing:.3px;}
+.ptab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.ppane{display:none;overflow-y:auto;padding:13px;}
+.ppane.active{display:block;}
+
+/* STAT CARDS */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:13px;}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;}
+.slbl{font-size:8px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text3);margin-bottom:3px;}
+.snum{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1.1;}
+.shint{font-size:9px;color:var(--text3);margin-top:2px;}
+.stitle{font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+
+/* BELT */
+.brow{display:flex;align-items:center;gap:7px;padding:6px 9px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;margin-bottom:4px;}
+.bbar{width:38px;height:4px;background:var(--bg5);border-radius:2px;overflow:hidden;}
+.bfill{height:100%;border-radius:2px;transition:width .5s;}
+
+/* DETAIL */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 13px;margin-bottom:8px;}
+.drow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.drow:last-child{border-bottom:none;}
+.dk{color:var(--text3);font-weight:500;}
+.dv{font-family:'JetBrains Mono',monospace;font-size:10px;}
+
+/* ZONE CARD */
+.zcard{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;margin-bottom:7px;transition:border-color .14s;}
+.zcard:hover{border-color:var(--border2);}
+.zname{font-size:13px;font-weight:700;margin-bottom:2px;}
+.zmeta{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.chip{padding:3px 9px;border-radius:5px;font-size:10px;font-weight:600;border:1px solid var(--border2);color:var(--text3);cursor:pointer;background:var(--bg4);transition:all .13s;}
+.chip.cg{background:var(--gbg);border-color:var(--gb);color:var(--green);}
+.chip.cr{background:var(--rbg);border-color:var(--rb);color:var(--red);}
+.chip.cr:hover{background:rgba(240,79,79,.18);}
+
+/* RANGE */
+.rwrap{margin-bottom:11px;}
+.rhdr{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px;}
+.rv{color:var(--blue);font-weight:700;font-family:'JetBrains Mono',monospace;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.3px;}
+.bs{background:var(--gbg);color:var(--green);border:1px solid var(--gb);}
+.bb{background:var(--rbg);color:var(--red);border:1px solid var(--rb);}
+.bw{background:var(--abg);color:var(--amber);border:1px solid var(--ab);}
+
+/* ALERT ITEM */
+.aitem{display:flex;gap:9px;padding:9px 11px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;}
+.aicon{width:27px;height:27px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700;}
+
+/* STATUS BAR */
+.sbar{height:25px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 15px;flex-shrink:0;font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--text3);}
+.sbseg{display:flex;align-items:center;gap:5px;}
+
+/* OVERLAYS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.76);z-index:9000;align-items:center;justify-content:center;backdrop-filter:blur(6px);}
+.overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);width:100%;margin:16px;overflow:hidden;animation:mIn .22s ease;}
+@keyframes mIn{from{opacity:0;transform:scale(.95) translateY(-10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:15px 17px 12px;border-bottom:1px solid var(--border);}
+.mtitle{font-size:14px;font-weight:700;}
+.msub{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+.mclose{width:26px;height:26px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:13px;transition:all .13s;flex-shrink:0;}
+.mclose:hover{background:var(--bg4);color:var(--text);}
+.mbody{padding:15px 17px;}
+.mfoot{display:flex;gap:7px;padding:0 17px 15px;}
+.field{margin-bottom:9px;}
+.flbl{font-size:9px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text2);margin-bottom:4px;}
+input[type=text],input[type=number],select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:8px 11px;color:var(--text);font-size:12px;font-family:'Inter',sans-serif;outline:none;transition:border-color .14s;}
+input:focus,select:focus{border-color:rgba(61,184,245,.5);}
+select option{background:var(--bg3);}
+.ferr{background:var(--rbg);border:1px solid var(--rb);border-radius:7px;padding:8px 11px;font-size:11px;color:var(--red);margin-bottom:9px;display:none;}
+
+/* MANAGE TABS */
+.mtbar{display:flex;border-bottom:1px solid var(--border);}
+.mtab{flex:1;padding:10px;text-align:center;font-size:11px;font-weight:700;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .14s;}
+.mtab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.mcrow{display:flex;align-items:center;gap:9px;padding:9px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;margin-bottom:5px;transition:all .13s;}
+.mcrow:hover{border-color:var(--border2);}
+.mcdel{width:26px;height:26px;border-radius:6px;background:var(--rbg);border:1px solid var(--rb);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--red);font-size:11px;flex-shrink:0;transition:all .13s;}
+.mcdel:hover{background:rgba(240,79,79,.2);}
+
+/* TOAST */
+#toasts{position:fixed;top:15px;right:15px;z-index:99999;display:flex;flex-direction:column;gap:6px;pointer-events:none;}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:9px;padding:10px 13px;border-radius:9px;font-size:12px;font-weight:500;min-width:220px;max-width:320px;animation:tIn .22s ease;box-shadow:0 6px 28px rgba(0,0,0,.6);}
+@keyframes tIn{from{opacity:0;transform:translateX(32px);}to{opacity:1;transform:translateX(0);}}
+@keyframes tOut{from{opacity:1;}to{opacity:0;transform:translateX(32px);}}
+.ticon{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.tx{margin-left:auto;cursor:pointer;opacity:.45;font-size:13px;padding-left:4px;}
+.tx:hover{opacity:1;}
+.zsicon{width:58px;height:58px;border-radius:50%;background:var(--gbg);border:2px solid var(--gb);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+
+/* ═══════════════════════════════════════
+   MOBILE  (max-width: 768px)
+   Desktop layout is untouched above.
+═══════════════════════════════════════ */
+@media(max-width:768px){
+  /* hide desktop sidebar completely */
+  .sidebar{display:none;}
+
+  /* main fills full screen */
+  .main{width:100%;height:100vh;}
+
+  /* topbar: compact, 2 rows on very small screens */
+  .topbar{height:auto;padding:8px 12px;flex-wrap:wrap;gap:6px;}
+  .tbl{gap:7px;flex:1;min-width:0;}
+  .tb-title{font-size:13px;}
+  .tbr{gap:5px;flex-wrap:wrap;}
+  .tbr .btn{padding:5px 9px;font-size:10px;}
+  /* hide "Center All" text label on mobile, keep icon */
+  .tbr .btn:first-child span.btn-txt{display:none;}
+  /* hide sync text */
+  #lastSync{display:none;}
+
+  /* content: stack map on top, panel below */
+  .content{flex-direction:column;}
+
+  /* map takes upper 55% */
+  #map{flex:none;height:55vw;min-height:220px;max-height:320px;width:100%;}
+
+  /* panel fills remaining space below map */
+  .panel{width:100%;min-width:0;border-left:none;border-top:1px solid var(--border);flex:1;min-height:0;}
+
+  /* panel tabs bigger touch targets */
+  .ptab{padding:11px 4px;font-size:9px;}
+
+  /* stat grid: 2 cols stays fine, just smaller numbers */
+  .snum{font-size:18px;}
+
+  /* belt rows: smaller battery bar */
+  .bbar{width:28px;}
+
+  /* status bar: show only first segment on mobile */
+  .sbar{padding:0 10px;}
+  .sbar .sbseg:nth-child(2){display:none;}
+  .sbar .sbseg:nth-child(3){display:none;}
+
+  /* draw banner: stack text on small screens */
+  .dbanner{flex-wrap:wrap;gap:6px;padding:8px 10px;top:8px;left:8px;right:8px;transform:none;white-space:normal;}
+  .db-hint{display:none;}
+
+  /* modals: full width on mobile */
+  .modal{margin:10px;border-radius:10px;}
+  .mbody{padding:13px 14px;}
+  .mfoot{padding:0 14px 13px;}
+  .mhead{padding:13px 14px 11px;}
+
+  /* manage cows grid: single column on small phones */
+  #mp-add .field{margin-bottom:8px;}
+
+  /* toast: full width on mobile */
+  #toasts{top:10px;right:8px;left:8px;}
+  .toast{min-width:0;max-width:100%;}
+
+  /* overlay: tighter padding */
+  .overlay .modal{max-height:92vh;overflow-y:auto;}
+
+  /* bottom nav bar — mobile only */
+  .mob-nav{
+    display:flex;
+    position:fixed;bottom:0;left:0;right:0;
+    height:58px;
+    background:var(--bg2);
+    border-top:1px solid var(--border);
+    z-index:800;
+    align-items:stretch;
+  }
+  .mob-nav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;cursor:pointer;color:var(--text3);
+    font-size:9px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;
+    transition:color .14s;padding:6px 0;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mob-nav-item svg{opacity:.55;transition:opacity .14s;}
+  .mob-nav-item.active{color:var(--blue);}
+  .mob-nav-item.active svg{opacity:1;}
+  .mob-nav-item.green{color:var(--green);}
+  .mob-nav-item.green svg{opacity:1;}
+  /* push sbar above bottom nav */
+  .sbar{margin-bottom:58px;}
+  /* push content above bottom nav */
+  .content{padding-bottom:0;}
+}
+
+/* hide bottom nav on desktop */
+.mob-nav{display:none;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="9" r="6.5" stroke="white" stroke-width="1.4"/>
+        <circle cx="9" cy="9" r="2.5" fill="white"/>
+        <line x1="9" y1="1" x2="9" y2="4.5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="9" y1="13.5" x2="9" y2="17" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="1" y1="9" x2="4.5" y2="9" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="13.5" y1="9" x2="17" y2="9" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div><div class="logo-name">VirtualFence</div><div class="logo-ver">● FIREBASE LIVE</div></div>
+  </div>
+  <div class="nav">
+    <div class="nlabel">Monitor</div>
+    <div class="nitem active" id="nav-map" onclick="navTo('map',this)">
+      <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M5 2L2 4.5v6.5l3-1.5 4 1.5 3-1.5V3.5L9 5 5 2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><line x1="5" y1="2" x2="5" y2="9.5" stroke="currentColor" stroke-width="1.2"/><line x1="9" y1="5" x2="9" y2="11" stroke="currentColor" stroke-width="1.2"/></svg>
+      Live Map
+    </div>
+    <div class="nitem" id="nav-fence" onclick="navTo('fence',this)">
+      <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M2 5.5l5-2.5 5 2.5v4.5l-5 2.5-5-2.5V5.5z" stroke="currentColor" stroke-width="1.2"/></svg>
+      Geofence Setup
+    </div>
+    <div class="nitem" id="nav-alerts" onclick="navTo('alerts',this)">
+      <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1.5A3 3 0 0110 4.5v2.8l1.5 2.7H2.5L4 7.3V4.5A3 3 0 017 1.5zm-1.5 9.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Alerts
+      <span class="nbadge" id="alertBadge">0</span>
+    </div>
+    <div class="nlabel">Herd</div>
+    <div class="nitem" id="nav-cows" onclick="navTo('cows',this)">
+      <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><circle cx="4.5" cy="5" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="9.5" cy="5" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M1 13c0-2 1.3-3.2 3.5-3.2S8 11 8 13M6 13c0-2 1.3-3.2 3.5-3.2S13 11 13 13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Manage Cattle
+    </div>
+  </div>
+  <div class="herd-hdr">
+    <span class="herd-lbl">Herd</span>
+    <span class="herd-cnt" id="cowCount">0 devices</span>
+  </div>
+  <div class="cscroll" id="cowListEl"></div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="tbl">
+      <div class="tb-title" id="pageTitle">Live Map</div>
+      <div class="live-badge"><div class="lpulse"></div>LIVE</div>
+      <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;" id="lastSync">Connecting…</span>
+    </div>
+    <div class="tbr">
+      <button class="btn" onclick="centerAll()">
+        <svg width="11" height="11" fill="none" viewBox="0 0 11 11"><circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5.5" cy="5.5" r="1.5" fill="currentColor"/></svg>
+        Center All
+      </button>
+      <button class="btn gout" onclick="openOv('ovManage');renderManageList()">
+        <svg width="11" height="11" fill="none" viewBox="0 0 11 11"><circle cx="4" cy="4" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M1 9.5c0-1.5 1.3-2.5 3-2.5s3 1 3 2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.5v3M6.5 6h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Manage Cows
+      </button>
+      <button class="btn pri" id="drawBtn" onclick="toggleDraw()">
+        <svg width="11" height="11" fill="none" viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5.5h3M5.5 4v3" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Draw Fence
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="map">
+      <div id="mapLoader" style="position:absolute;inset:0;background:#060a0f;display:flex;align-items:center;justify-content:center;z-index:10;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:6px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:#3db8f5;animation:lp .6s ease infinite;"></div>
+          <div style="width:8px;height:8px;border-radius:50%;background:#3db8f5;animation:lp .6s ease .2s infinite;"></div>
+          <div style="width:8px;height:8px;border-radius:50%;background:#3db8f5;animation:lp .6s ease .4s infinite;"></div>
+        </div>
+        <div style="font-size:12px;color:#3d5470;font-family:'JetBrains Mono',monospace;">Loading Google Maps…</div>
+      </div>
+    </div>
+
+    <!-- Draw banner -->
+    <div class="dbanner" id="drawBanner">
+      <div class="db-dot"></div>
+      <div><div class="db-txt">Drawing Mode — Click to add points</div><div class="db-hint">Double-click to close the polygon</div></div>
+      <button class="btn danger" onclick="cancelDraw()" style="padding:5px 10px;font-size:10px;">Cancel</button>
+      <button class="btn pri" onclick="saveDrawPrompt()" style="padding:5px 10px;font-size:10px;">Save Zone</button>
+    </div>
+
+    <!-- Right panel -->
+    <div class="panel">
+      <div class="ptabs">
+        <div class="ptab active" onclick="switchTab('overview',this)">Overview</div>
+        <div class="ptab" onclick="switchTab('detail',this)">Cow</div>
+        <div class="ptab" onclick="switchTab('zones',this)">Zones</div>
+        <div class="ptab" onclick="switchTab('alerts',this)">Alerts</div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <div class="ppane active" id="pane-overview">
+        <div class="sgrid">
+          <div class="scard"><div class="slbl">Total</div><div class="snum" id="s-total" style="color:var(--text);">0</div><div class="shint">Belt devices</div></div>
+          <div class="scard"><div class="slbl">In Fence</div><div class="snum" id="s-safe" style="color:var(--green);">0</div><div class="shint" id="s-safe-hint">All inside</div></div>
+          <div class="scard"><div class="slbl">Alerts</div><div class="snum" id="s-alerts" style="color:var(--red);">0</div><div class="shint">Active</div></div>
+          <div class="scard"><div class="slbl">Avg Battery</div><div class="snum" id="s-batt" style="color:var(--amber);">—</div><div class="shint" id="s-batt-hint">—</div></div>
+        </div>
+        <div class="stitle">Belt Status</div>
+        <div id="beltList"></div>
+        <div class="stitle" style="margin-top:11px;">Activity Log</div>
+        <div id="activityLog" style="font-size:11px;"></div>
+      </div>
+
+      <!-- COW DETAIL -->
+      <div class="ppane" id="pane-detail">
+        <div id="cowDetailEl" style="color:var(--text3);font-size:11px;padding:24px 0;text-align:center;">Select a cow from the sidebar</div>
+      </div>
+
+      <!-- ZONES -->
+      <div class="ppane" id="pane-zones">
+        <div class="stitle">
+          Geofence Zones
+          <button class="btn pri" onclick="toggleDraw()" style="padding:3px 8px;font-size:9px;">+ Draw New</button>
+        </div>
+        <div id="zonesList"><div style="color:var(--text3);font-size:11px;padding:10px 0;">No zones yet — click Draw Fence to create one.</div></div>
+        <div class="stitle" style="margin-top:14px;">Trigger Settings</div>
+        <div class="rwrap"><div class="rhdr"><span>Alert Buffer</span><span class="rv" id="rv-buf">15 m</span></div><input type="range" min="5" max="100" value="15" step="1" oninput="document.getElementById('rv-buf').textContent=this.value+' m'"></div>
+        <div class="rwrap"><div class="rhdr"><span>Buzzer Delay</span><span class="rv" id="rv-del">3 s</span></div><input type="range" min="1" max="20" value="3" step="1" oninput="document.getElementById('rv-del').textContent=this.value+' s'"></div>
+        <div class="rwrap"><div class="rhdr"><span>Motor Intensity</span><span class="rv" id="rv-mot">Medium</span></div><input type="range" min="1" max="3" value="2" step="1" oninput="document.getElementById('rv-mot').textContent=['Low','Medium','High'][this.value-1]"></div>
+        <button class="btn pri" onclick="saveSettings()" style="width:100%;justify-content:center;margin-top:2px;">Save to Firebase</button>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="ppane" id="pane-alerts">
+        <div class="stitle">Recent Alerts <button class="btn" onclick="clearAlerts()" style="padding:2px 8px;font-size:9px;">Clear All</button></div>
+        <div id="alertsList"><div style="color:var(--text3);font-size:11px;padding:10px 0;text-align:center;">No alerts</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sbar">
+    <div class="sbseg"><div style="width:5px;height:5px;border-radius:50%;background:var(--green);"></div><span>cowfence-88519</span><span style="color:var(--border2);">|</span><span>Updates: <span id="sb-updates" style="color:var(--text);">0</span></span></div>
+    <div class="sbseg"><span id="sb-coords">Move cursor over map for coordinates</span></div>
+    <div class="sbseg"><span>Selected: <span id="sb-sel" style="color:var(--blue);">—</span></span></div>
+  </div>
+</div>
+</div>
+
+<!-- MOBILE BOTTOM NAV (hidden on desktop via CSS) -->
+<div class="mob-nav" id="mobNav">
+  <div class="mob-nav-item active" id="mnav-map" onclick="mobNavTo('map',this)">
+    <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M6.5 2.5L3 5.5v8l3.5-2 5 2 3.5-2v-8L11.5 6l-5-3.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><line x1="6.5" y1="2.5" x2="6.5" y2="11.5" stroke="currentColor" stroke-width="1.3"/><line x1="11.5" y1="6" x2="11.5" y2="13.5" stroke="currentColor" stroke-width="1.3"/></svg>
+    Map
+  </div>
+  <div class="mob-nav-item" id="mnav-fence" onclick="mobNavTo('fence',this)">
+    <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M3 7l6-3 6 3v5l-6 3-6-3V7z" stroke="currentColor" stroke-width="1.3"/></svg>
+    Fence
+  </div>
+  <div class="mob-nav-item" id="mnav-alerts" onclick="mobNavTo('alerts',this)">
+    <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M9 2a4 4 0 014 4v3.5l2 3H3l2-3V6a4 4 0 014-4zm-2 11h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    Alerts
+  </div>
+  <div class="mob-nav-item" id="mnav-panel" onclick="mobTogglePanel()">
+    <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><rect x="2" y="4" width="14" height="2.5" rx="1" fill="currentColor" opacity=".7"/><rect x="2" y="8" width="10" height="2.5" rx="1" fill="currentColor" opacity=".7"/><rect x="2" y="12" width="12" height="2.5" rx="1" fill="currentColor" opacity=".7"/></svg>
+    Panel
+  </div>
+  <div class="mob-nav-item green" id="mnav-cows" onclick="openOv('ovManage');renderManageList()">
+    <svg width="18" height="18" fill="none" viewBox="0 0 18 18"><circle cx="6" cy="6.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="6.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 16c0-2.5 1.8-4 4.5-4s4.5 1.5 4.5 4M8 16c0-2.5 1.8-4 4.5-4s4.5 1.5 4.5 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    Cows
+  </div>
+</div>
+<div id="toasts"></div>
+
+<!-- ZONE SUCCESS -->
+<div class="overlay" id="ovZoneSuccess">
+  <div class="modal" style="max-width:360px;">
+    <div class="mbody" style="padding:28px 22px 22px;text-align:center;">
+      <div class="zsicon">
+        <svg width="28" height="28" fill="none" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" stroke="#00d97e" stroke-width="1.5"/><path d="M8 14l4 4 8-8" stroke="#00d97e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div style="font-size:17px;font-weight:700;margin-bottom:6px;">Zone Saved Successfully!</div>
+      <div id="zs-name" style="font-size:13px;color:var(--text2);margin-bottom:4px;font-weight:600;"></div>
+      <div id="zs-meta" style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;line-height:1.8;margin-bottom:20px;"></div>
+      <div style="display:flex;gap:7px;">
+        <button class="btn" onclick="closeOv('ovZoneSuccess')" style="flex:1;justify-content:center;">Close</button>
+        <button class="btn pri" onclick="switchTab('zones',null);closeOv('ovZoneSuccess');" style="flex:1;justify-content:center;">View Zones</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ZONE NAME -->
+<div class="overlay" id="ovZoneName">
+  <div class="modal" style="max-width:400px;">
+    <div class="mhead"><div><div class="mtitle">Name Your Geofence Zone</div><div class="msub">Will be saved to Firebase · /zones/</div></div><div class="mclose" onclick="closeOv('ovZoneName')">✕</div></div>
+    <div class="mbody">
+      <div class="field"><div class="flbl">Zone Name</div><input id="zNameInput" type="text" placeholder="e.g. Main Pasture, North Field…" onkeydown="if(event.key==='Enter')confirmZone()"/></div>
+      <div style="font-size:10px;color:var(--text3);margin-top:2px;" id="zNameHint"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="closeOv('ovZoneName')" style="flex:1;justify-content:center;">Cancel</button>
+      <button class="btn pri" onclick="confirmZone()" style="flex:2;justify-content:center;font-weight:700;">
+        <svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M2 6.5l3 3 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Save Zone to Firebase
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="overlay" id="ovConfirm">
+  <div class="modal" style="max-width:360px;">
+    <div class="mbody" style="padding:18px 17px 13px;">
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <div style="width:36px;height:36px;border-radius:8px;background:var(--rbg);border:1px solid var(--rb);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M8 5.5V9M8 11v.5" stroke="#f04f4f" stroke-width="1.6" stroke-linecap="round"/><path d="M2.5 13.5h11L8 2 2.5 13.5z" stroke="#f04f4f" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        </div>
+        <div><div id="confirmTitle" style="font-size:13px;font-weight:700;margin-bottom:4px;"></div><div id="confirmMsg" style="font-size:11px;color:var(--text2);line-height:1.5;"></div></div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="closeOv('ovConfirm')" style="flex:1;justify-content:center;">Cancel</button>
+      <button class="btn danger" id="confirmOkBtn" style="flex:1;justify-content:center;font-weight:700;">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE COWS -->
+<div class="overlay" id="ovManage">
+  <div class="modal" style="max-width:500px;max-height:88vh;display:flex;flex-direction:column;">
+    <div class="mhead" style="flex-shrink:0;"><div><div class="mtitle">Manage Cattle</div><div class="msub">cowfence-88519 · Firebase Realtime Database</div></div><div class="mclose" onclick="closeOv('ovManage')">✕</div></div>
+    <div class="mtbar" style="flex-shrink:0;">
+      <div class="mtab active" id="mt-list" onclick="switchMTab('list')">Current Herd</div>
+      <div class="mtab" id="mt-add" onclick="switchMTab('add')">+ Add New Cow</div>
+    </div>
+    <div id="mp-list" style="flex:1;overflow-y:auto;padding:13px 15px;"><div id="manageCowList"></div></div>
+    <div id="mp-add" style="display:none;flex:1;overflow-y:auto;padding:13px 15px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field"><div class="flbl">Cow ID *</div><input id="nc-id" type="text" placeholder="cow006" style="font-family:'JetBrains Mono',monospace;"/></div>
+        <div class="field"><div class="flbl">Name *</div><input id="nc-name" type="text" placeholder="Luna"/></div>
+        <div class="field"><div class="flbl">Tag</div><input id="nc-tag" type="text" placeholder="#006" style="font-family:'JetBrains Mono',monospace;"/></div>
+        <div class="field"><div class="flbl">Battery %</div><input id="nc-batt" type="number" placeholder="100" min="0" max="100" style="font-family:'JetBrains Mono',monospace;"/></div>
+        <div class="field"><div class="flbl">Latitude *</div><input id="nc-lat" type="number" placeholder="11.3588" step="0.000001" style="font-family:'JetBrains Mono',monospace;"/></div>
+        <div class="field"><div class="flbl">Longitude *</div><input id="nc-lng" type="number" placeholder="77.8257" step="0.000001" style="font-family:'JetBrains Mono',monospace;"/></div>
+      </div>
+      <div class="field"><div class="flbl">Signal Strength</div><select id="nc-signal"><option>Strong</option><option>Medium</option><option>Weak</option></select></div>
+      <div class="ferr" id="addErr"></div>
+      <button class="btn pri" onclick="addNewCow()" style="width:100%;justify-content:center;padding:10px;font-size:12px;">
+        <svg width="12" height="12" fill="none" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" stroke="white" stroke-width="1.2"/><path d="M4 6h4M6 4v4" stroke="white" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Add Cow to Firebase
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- FIREBASE + MAPS -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:'AIzaSyCYvZbfdwrecj38S8-Nel0NUMeh_r74CVE',
+  databaseURL:'https://cowfence-88519-default-rtdb.asia-southeast1.firebasedatabase.app/'
+});
+const db=firebase.database();
+
+// ── State ──
+let map,drawMgr,pendingPoly=null,isDrawing=false;
+let cows={},markers={},infoWins={};
+let savedZones=[],zonePolys={};
+let selCow=null,alerts=[],updateCnt=0,mapReady=false;
+let confirmCb=null,pendingPath=null;
+const COLORS=['#3db8f5','#00d97e','#f0a500','#b580f2','#f07850','#40e0d0','#ff8c69','#ff6eb4'];
+const colMap={};let colIdx=0;
+function cowCol(id){if(!colMap[id])colMap[id]=COLORS[colIdx++%COLORS.length];return colMap[id];}
+
+// ── Google Maps callback — assigned to window so Maps API can find it ──
+window.initMap=function(){
+  mapReady=true;
+  // Hide loader
+  const loader=document.getElementById('mapLoader');
+  if(loader)loader.style.display='none';
+  map=new google.maps.Map(document.getElementById('map'),{
+    center:{lat:11.358809,lng:77.825742},zoom:16,
+    mapTypeId:'satellite',
+    zoomControl:true,mapTypeControl:true,streetViewControl:false,fullscreenControl:true
+  });
+  drawMgr=new google.maps.drawing.DrawingManager({
+    drawingMode:null,drawingControl:false,
+    polygonOptions:{fillColor:'#3db8f5',fillOpacity:.12,strokeWeight:2,strokeColor:'#3db8f5',editable:true}
+  });
+  drawMgr.setMap(map);
+  google.maps.event.addListener(drawMgr,'overlaycomplete',e=>{
+    if(pendingPoly)pendingPoly.setMap(null);
+    pendingPoly=e.overlay;
+    drawMgr.setDrawingMode(null);
+  });
+  map.addListener('mousemove',e=>{
+    document.getElementById('sb-coords').textContent=e.latLng.lat().toFixed(5)+'°N   '+e.latLng.lng().toFixed(5)+'°E';
+  });
+  initFirebase();
+  db.ref('cows').once('value',snap=>{
+    const d=snap.val();
+    if(d){const f=Object.values(d)[0];const la=+(f.latitude!==undefined?f.latitude:f.lat)||0;const ln=+(f.longitude!==undefined?f.longitude:f.lng)||0;if(la&&ln)map.setCenter({lat:la,lng:ln});}
+  });
+}
+
+// ── Firebase ──
+function initFirebase(){
+  db.ref('cows').on('value',snap=>{
+    const data=snap.val();
+    if(data){
+      Object.keys(cows).forEach(id=>{
+        if(!data[id]){if(markers[id]){markers[id].setMap(null);delete markers[id];}if(infoWins[id])delete infoWins[id];delete cows[id];}
+      });
+      Object.entries(data).forEach(([id,cow])=>{
+        cow.lat=+(cow.lat!==undefined?cow.lat:cow.latitude)||0;
+        cow.lng=+(cow.lng!==undefined?cow.lng:cow.longitude)||0;
+        cows[id]={id,...cow};
+        placeMarker(id,cows[id]);
+        checkBreach(id,cows[id]);
+        updateCnt++;
+      });
+      document.getElementById('sb-updates').textContent=updateCnt;
+      document.getElementById('lastSync').textContent='Synced '+new Date().toLocaleTimeString();
+      renderSidebar();
+    } else { loadDemo(); }
+  },err=>{console.warn(err.message);loadDemo();});
+
+  // Zones — full clear+redraw on every change (this fixes delete not clearing map)
+  db.ref('zones').on('value',snap=>{
+    Object.values(zonePolys).forEach(p=>p.setMap(null));
+    zonePolys={};savedZones=[];
+    const data=snap.val();
+    if(data){
+      Object.entries(data).forEach(([id,zone])=>{
+        savedZones.push({id,...zone});
+        if(mapReady&&zone.path)drawZonePoly(id,zone.path);
+      });
+    }
+    renderZones();
+    Object.entries(cows).forEach(([id,cow])=>checkBreach(id,cow));
+  });
+
+  db.ref('alerts').limitToLast(30).on('value',snap=>{
+    alerts=[];
+    if(snap.val())Object.entries(snap.val()).forEach(([id,a])=>alerts.unshift({id,...a}));
+    renderAlerts();
+    const u=alerts.filter(a=>!a.read).length;
+    const b=document.getElementById('alertBadge');
+    b.textContent=u;b.style.display=u?'inline':'none';
+    document.getElementById('s-alerts').textContent=u;
+  });
+}
+
+// ── Demo fallback ──
+function loadDemo(){
+  const d={
+    cow001:{name:'Bella',tag:'#001',lat:11.358809,lng:77.825742,battery:92,signal:'Strong',status:'safe',buzzer:false,motor:false,activity:'Grazing',speed:0.3},
+    cow002:{name:'Rosie',tag:'#002',lat:11.359100,lng:77.826300,battery:61,signal:'Medium',status:'safe',buzzer:false,motor:false,activity:'Moving',speed:1.8},
+    cow003:{name:'Daisy',tag:'#003',lat:11.358500,lng:77.826800,battery:88,signal:'Strong',status:'safe',buzzer:false,motor:false,activity:'Resting',speed:0.0},
+    cow004:{name:'Molly',tag:'#004',lat:11.359400,lng:77.825200,battery:45,signal:'Weak',status:'safe',buzzer:false,motor:false,activity:'Moving',speed:1.2},
+    cow005:{name:'Clara',tag:'#005',lat:11.358200,lng:77.825500,battery:79,signal:'Strong',status:'safe',buzzer:false,motor:false,activity:'Grazing',speed:0.1},
+  };
+  Object.entries(d).forEach(([id,cow])=>{cows[id]={id,...cow};placeMarker(id,cows[id]);});
+  document.getElementById('lastSync').textContent='Demo mode (no Firebase data)';
+  renderSidebar();
+}
+
+// ── Markers ──
+function placeMarker(id,cow){
+  if(!mapReady||!cow.lat||!cow.lng)return;
+  const col=cowCol(id),s=cow.status||'safe';
+  const fill=s==='breach'?'#f04f4f':s==='warn'?'#f0a500':col;
+  const pulse=s==='breach'?`<circle cx="18" cy="18" r="14" fill="${fill}" fill-opacity=".12"><animate attributeName="r" values="12;17;12" dur="1.4s" repeatCount="indefinite"/></circle>`:'';
+  const ring=id===selCow?`<circle cx="18" cy="18" r="15" fill="none" stroke="${fill}" stroke-width="1.5" stroke-dasharray="4 3" opacity=".7"/>`:'';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="46" viewBox="0 0 36 46">${pulse}${ring}<circle cx="18" cy="18" r="12" fill="${fill}" fill-opacity=".18" stroke="${fill}" stroke-width="1.5"/><circle cx="18" cy="18" r="8" fill="${fill}"/><text x="18" y="22" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="700" fill="#fff">${(cow.name||id).substring(0,2).toUpperCase()}</text><line x1="18" y1="30" x2="18" y2="43" stroke="${fill}" stroke-width="1.5"/><circle cx="18" cy="44" r="1.8" fill="${fill}"/></svg>`;
+  const icon={url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg),scaledSize:new google.maps.Size(36,46),anchor:new google.maps.Point(18,45)};
+  if(markers[id]){markers[id].setPosition({lat:cow.lat,lng:cow.lng});markers[id].setIcon(icon);}
+  else{const m=new google.maps.Marker({position:{lat:cow.lat,lng:cow.lng},map,title:cow.name||id,icon});m.addListener('click',()=>selectCow(id));markers[id]=m;infoWins[id]=new google.maps.InfoWindow();}
+  if(infoWins[id])infoWins[id].setContent(buildIW(id,cow));
+}
+
+function buildIW(id,c){
+  const col=cowCol(id),s=c.status||'safe';
+  const sc=s==='breach'?'#f04f4f':s==='warn'?'#f0a500':'#00d97e';
+  return`<div style="background:#111820;color:#e2eaf5;padding:13px 15px;min-width:200px;font-family:Inter,sans-serif;border-radius:8px;">
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;">
+      <div style="width:32px;height:32px;border-radius:50%;background:${col}22;color:${col};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">${(c.name||id).substring(0,2).toUpperCase()}</div>
+      <div><div style="font-weight:700;font-size:13px;">${c.name||id} <span style="color:#3d5470;font-family:'JetBrains Mono',monospace;font-size:10px;">${c.tag||''}</span></div>
+      <span style="font-size:9px;background:${sc}18;color:${sc};border:1px solid ${sc}44;padding:1px 7px;border-radius:3px;font-weight:700;">${s.toUpperCase()}</span></div>
+    </div>
+    <div style="font-size:10px;color:#6e8aaa;font-family:'JetBrains Mono',monospace;line-height:1.9;">
+      GPS: ${c.lat.toFixed(5)}°N, ${c.lng.toFixed(5)}°E<br/>
+      Battery: <span style="color:#f0a500;">${c.battery||'—'}%</span> · Signal: ${c.signal||'—'}<br/>
+      Activity: ${c.activity||'—'} · Speed: ${c.speed||0} km/h
+    </div>
+    <div style="display:flex;gap:6px;margin-top:9px;">
+      <span style="font-size:9px;background:#f04f4f18;color:${c.buzzer?'#f04f4f':'#3d5470'};border:1px solid ${c.buzzer?'#f04f4f44':'#1a2535'};border-radius:3px;padding:2px 7px;font-weight:700;">BUZZER ${c.buzzer?'ON':'OFF'}</span>
+      <span style="font-size:9px;background:#f0a50018;color:${c.motor?'#f0a500':'#3d5470'};border:1px solid ${c.motor?'#f0a50044':'#1a2535'};border-radius:3px;padding:2px 7px;font-weight:700;">MOTOR ${c.motor?'ON':'OFF'}</span>
+    </div>
+  </div>`;
+}
+
+// ── Zone polygons ──
+function drawZonePoly(id,path){
+  const poly=new google.maps.Polygon({paths:path,map,fillColor:'#00d97e',fillOpacity:.08,strokeWeight:2,strokeColor:'#00d97e',strokeOpacity:.7,editable:false});
+  zonePolys[id]=poly;
+}
+
+// ── Breach detection ──
+function isCowInside(lat,lng){
+  if(!savedZones.length)return true;
+  const pt=new google.maps.LatLng(lat,lng);
+  for(const z of savedZones){
+    if(!z.path||z.path.length<3)continue;
+    if(google.maps.geometry.poly.containsLocation(pt,new google.maps.Polygon({paths:z.path})))return true;
+  }
+  return false;
+}
+
+function checkBreach(id,cow){
+  if(!mapReady||!google.maps.geometry||!cow.lat||!cow.lng)return;
+  const inside=isCowInside(cow.lat,cow.lng);
+  const prev=(cows[id]&&cows[id].status)||'safe';
+  const next=inside?'safe':'breach';
+  cows[id].status=next;
+  if(next==='breach'&&prev!=='breach'){
+    const name=cow.name||id;
+    db.ref('alerts').push({type:'breach',cow:name,msg:'Left the geofence boundary!',time:new Date().toLocaleTimeString(),read:false});
+    db.ref('cows/'+id+'/buzzer').set(true);
+    db.ref('cows/'+id+'/motor').set(true);
+    showToast(name+' breached the fence!','error');
+    sendSMSAlert(name, id, cow.lat, cow.lng); // 📱 Send SMS
+  }
+  if(next==='safe'&&prev==='breach'){
+    db.ref('cows/'+id+'/buzzer').set(false);
+    db.ref('cows/'+id+'/motor').set(false);
+  }
+  placeMarker(id,cows[id]);
+}
+
+// ── Sidebar ──
+function renderSidebar(){
+  const ids=Object.keys(cows);
+  document.getElementById('cowCount').textContent=ids.length+' device'+(ids.length!==1?'s':'');
+  document.getElementById('s-total').textContent=ids.length;
+  const safe=ids.filter(id=>(cows[id].status||'safe')==='safe').length;
+  const breaches=ids.filter(id=>cows[id].status==='breach').length;
+  const batts=ids.map(id=>+(cows[id].battery||0));
+  const avgBatt=batts.length?Math.round(batts.reduce((a,b)=>a+b,0)/batts.length):0;
+  const lowBatt=batts.filter(b=>b<35).length;
+  document.getElementById('s-safe').textContent=safe;
+  document.getElementById('s-safe-hint').textContent=breaches?breaches+' breach active':'All inside';
+  document.getElementById('s-batt').textContent=avgBatt+'%';
+  document.getElementById('s-batt-hint').textContent=lowBatt?lowBatt+' belt low':'All healthy';
+  document.getElementById('cowListEl').innerHTML=ids.map(id=>{
+    const c=cows[id],col=cowCol(id),s=c.status||'safe';
+    const pip=s==='breach'?'var(--red)':s==='warn'?'var(--amber)':'var(--green)';
+    return`<div class="citem${selCow===id?' sel':''}" onclick="selectCow('${id}')">
+      <div class="cavatar" style="background:${col}20;color:${col};">${(c.name||id).substring(0,2).toUpperCase()}</div>
+      <div class="cname">${c.name||id} <span style="color:var(--text3);font-size:9px;font-family:'JetBrains Mono',monospace;">${c.tag||''}</span></div>
+      <div class="cpip" style="background:${pip};${s==='breach'?'box-shadow:0 0 5px '+pip+';':''}"></div>
+    </div>`;
+  }).join('');
+  document.getElementById('beltList').innerHTML=ids.map(id=>{
+    const c=cows[id],col=cowCol(id),b=+(c.battery||0);
+    const bc=b>60?'var(--green)':b>30?'var(--amber)':'var(--red)';
+    const s=c.status||'safe';
+    return`<div class="brow">
+      <div style="width:7px;height:7px;border-radius:50%;background:${col};flex-shrink:0;"></div>
+      <span style="flex:1;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name||id}</span>
+      <span style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-right:5px;">${b}%</span>
+      <div class="bbar"><div class="bfill" style="width:${b}%;background:${bc};"></div></div>
+      <span class="badge ${s==='breach'?'bb':s==='warn'?'bw':'bs'}" style="margin-left:6px;">${s.toUpperCase()}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('activityLog').innerHTML=ids.slice(0,6).map(id=>{
+    const c=cows[id];
+    return`<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:9px;flex-shrink:0;">${new Date().toLocaleTimeString()}</span>
+      <span>${c.name||id} — ${c.activity||'Active'} · ${c.speed||0} km/h</span>
+    </div>`;
+  }).join('');
+  if(selCow)renderCowDetail(selCow);
+  document.getElementById('sb-sel').textContent=selCow?((cows[selCow]&&cows[selCow].name)||selCow):'—';
+}
+
+// ── Cow Detail ──
+function renderCowDetail(id){
+  const c=cows[id];if(!c)return;
+  const col=cowCol(id),s=c.status||'safe';
+  document.getElementById('cowDetailEl').innerHTML=`
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:11px;margin-bottom:11px;">
+        <div style="width:42px;height:42px;border-radius:50%;background:${col}20;color:${col};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">${(c.name||id).substring(0,2).toUpperCase()}</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:700;">${c.name||id} <span style="color:var(--text3);font-size:10px;font-family:'JetBrains Mono',monospace;">${c.tag||''}</span></div><div style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:1px;">${id}</div></div>
+        <span class="badge ${s==='breach'?'bb':s==='warn'?'bw':'bs'}">${s.toUpperCase()}</span>
+      </div>
+      <div class="drow"><span class="dk">Latitude</span><span class="dv">${c.lat.toFixed(6)}°N</span></div>
+      <div class="drow"><span class="dk">Longitude</span><span class="dv">${c.lng.toFixed(6)}°E</span></div>
+      <div class="drow"><span class="dk">Speed</span><span class="dv">${c.speed||0} km/h</span></div>
+      <div class="drow"><span class="dk">Activity</span><span class="dv">${c.activity||'—'}</span></div>
+      <div class="drow"><span class="dk">GSM Signal</span><span class="dv">${c.signal||'—'}</span></div>
+      <div class="drow"><span class="dk">Battery</span><span class="dv" style="color:${(+(c.battery||0))>60?'var(--green)':(+(c.battery||0))>30?'var(--amber)':'var(--red)'};">${c.battery||'—'}%</span></div>
+      <div class="drow"><span class="dk">Buzzer</span><span class="dv" style="color:${c.buzzer?'var(--red)':'var(--text3)'};">${c.buzzer?'● ON':'○ Off'}</span></div>
+      <div class="drow"><span class="dk">Motor</span><span class="dv" style="color:${c.motor?'var(--amber)':'var(--text3)'};">${c.motor?'● ON':'○ Off'}</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+      <button class="btn" onclick="trigDev('${id}','buzzer',true)" style="justify-content:center;font-size:10px;">Buzzer ON</button>
+      <button class="btn" onclick="trigDev('${id}','motor',true)" style="justify-content:center;font-size:10px;">Motor ON</button>
+      <button class="btn" onclick="trigDev('${id}','buzzer',false)" style="justify-content:center;font-size:10px;">Buzzer OFF</button>
+      <button class="btn" onclick="trigDev('${id}','motor',false)" style="justify-content:center;font-size:10px;">Motor OFF</button>
+    </div>
+    <button class="btn pri" onclick="focusCow('${id}')" style="width:100%;justify-content:center;font-size:11px;">Focus on Map</button>`;
+}
+
+function trigDev(id,dev,state){
+  db.ref('cows/'+id+'/'+dev).set(state).then(()=>{
+    if(cows[id])cows[id][dev]=state;
+    renderCowDetail(id);
+    showToast(((cows[id]&&cows[id].name)||id)+' '+dev+' '+(state?'activated':'stopped'),'info');
+  }).catch(e=>showToast('Error: '+e.message,'error'));
+}
+
+// ── Zones ──
+function renderZones(){
+  const el=document.getElementById('zonesList');
+  if(!savedZones.length){el.innerHTML='<div style="color:var(--text3);font-size:11px;padding:10px 0;">No zones yet — click Draw Fence to create one.</div>';return;}
+  el.innerHTML=savedZones.map(z=>`
+    <div class="zcard">
+      <div class="zname">${z.name||'Unnamed Zone'}</div>
+      <div class="zmeta">${z.created||'—'} · ${z.points||0} boundary points</div>
+      <div style="display:flex;gap:6px;">
+        <span class="chip cg">● Active</span>
+        <span class="chip cr" onclick="deleteZone('${z.id}','${(z.name||'Zone').replace(/'/g,"\\'")}')">Delete</span>
+      </div>
+    </div>`).join('');
+}
+
+function deleteZone(id,name){
+  showConfirm('Delete "'+name+'"?','This permanently removes the geofence from Firebase and the map.',()=>{
+    db.ref('zones/'+id).remove()
+      .then(()=>showToast('"'+name+'" deleted.','info'))
+      .catch(e=>showToast('Error: '+e.message,'error'));
+  });
+}
+
+// ── Alerts ──
+function renderAlerts(){
+  const el=document.getElementById('alertsList');
+  if(!alerts.length){el.innerHTML='<div style="color:var(--text3);font-size:11px;padding:10px 0;text-align:center;">No alerts</div>';return;}
+  const cfg={breach:{bg:'var(--rbg)',bc:'var(--rb)',ic:'var(--red)',lbl:'✕'},warn:{bg:'var(--abg)',bc:'var(--ab)',ic:'var(--amber)',lbl:'!'},info:{bg:'var(--bbg)',bc:'var(--bb)',ic:'var(--blue)',lbl:'i'}};
+  el.innerHTML=alerts.map(a=>{
+    const t=cfg[a.type||'info']||cfg.info;
+    return`<div class="aitem" style="${a.read?'opacity:.55':''}">
+      <div class="aicon" style="background:${t.bg};border:1px solid ${t.bc};color:${t.ic};">${t.lbl}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;font-weight:600;margin-bottom:2px;">${a.cow||'System'}</div>
+        <div style="font-size:11px;color:var(--text2);">${a.msg||''}</div>
+        <div style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:2px;">${a.time||''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearAlerts(){
+  showConfirm('Clear all alerts?','This removes all alert history from Firebase.',()=>{
+    db.ref('alerts').remove().then(()=>showToast('All alerts cleared.','info'));
+  });
+}
+
+// ── Draw fence ──
+function toggleDraw(){
+  isDrawing=!isDrawing;
+  const btn=document.getElementById('drawBtn'),banner=document.getElementById('drawBanner');
+  if(isDrawing){
+    drawMgr.setDrawingMode(google.maps.drawing.OverlayType.POLYGON);
+    banner.classList.add('show');
+    btn.className='btn draw';
+    btn.innerHTML='<svg width="11" height="11" fill="none" viewBox="0 0 11 11"><circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2"/></svg> Drawing…';
+  } else { cancelDraw(); }
+}
+
+function cancelDraw(){
+  isDrawing=false;drawMgr.setDrawingMode(null);
+  if(pendingPoly){pendingPoly.setMap(null);pendingPoly=null;}
+  document.getElementById('drawBanner').classList.remove('show');
+  const btn=document.getElementById('drawBtn');
+  btn.className='btn pri';
+  btn.innerHTML='<svg width="11" height="11" fill="none" viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5.5h3M5.5 4v3" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg> Draw Fence';
+}
+
+function saveDrawPrompt(){
+  if(!pendingPoly){showToast('Draw a polygon on the map first.','warn');return;}
+  const path=pendingPoly.getPath().getArray().map(ll=>({lat:ll.lat(),lng:ll.lng()}));
+  if(path.length<3){showToast('Add at least 3 points to define a zone.','warn');return;}
+  pendingPath=path;
+  document.getElementById('zNameInput').value='Zone '+(savedZones.length+1);
+  document.getElementById('zNameHint').textContent=path.length+' points drawn on satellite map';
+  setTimeout(()=>document.getElementById('zNameInput').focus(),120);
+  openOv('ovZoneName');
+}
+
+function confirmZone(){
+  const name=document.getElementById('zNameInput').value.trim();
+  if(!name){showToast('Please enter a zone name.','warn');return;}
+  if(!pendingPath)return;
+  const path=pendingPath;
+  closeOv('ovZoneName');
+  db.ref('zones').push({name,path,points:path.length,created:new Date().toLocaleDateString()})
+    .then(()=>{
+      cancelDraw();pendingPath=null;
+      document.getElementById('zs-name').textContent='"'+name+'"';
+      document.getElementById('zs-meta').textContent=path.length+' boundary points · All cows checked against this zone';
+      openOv('ovZoneSuccess');
+    })
+    .catch(e=>showToast('Save failed: '+e.message,'error'));
+}
+
+// ── Map helpers ──
+function selectCow(id){
+  selCow=id;renderSidebar();switchTab('detail',null);
+  Object.values(infoWins).forEach(iw=>iw.close());
+  if(infoWins[id]&&markers[id]){infoWins[id].open(map,markers[id]);map.panTo(markers[id].getPosition());}
+}
+function focusCow(id){if(markers[id]){map.panTo(markers[id].getPosition());map.setZoom(19);}}
+function centerAll(){
+  const ids=Object.keys(markers);if(!ids.length)return;
+  const b=new google.maps.LatLngBounds();
+  ids.forEach(id=>b.extend(markers[id].getPosition()));map.fitBounds(b);
+}
+
+// ── Settings ──
+function saveSettings(){
+  db.ref('settings').set({alertBuffer:document.getElementById('rv-buf').textContent,buzzerDelay:document.getElementById('rv-del').textContent,motorIntensity:document.getElementById('rv-mot').textContent})
+    .then(()=>showToast('Settings saved to Firebase!','success'))
+    .catch(e=>showToast('Error: '+e.message,'error'));
+}
+
+// ── Manage cows ──
+function renderManageList(){
+  const ids=Object.keys(cows),el=document.getElementById('manageCowList');
+  if(!ids.length){el.innerHTML='<div style="color:var(--text3);font-size:11px;padding:16px 0;text-align:center;">No cows in Firebase.</div>';return;}
+  el.innerHTML=ids.map(id=>{
+    const c=cows[id],col=cowCol(id),s=c.status||'safe';
+    return`<div class="mcrow">
+      <div style="width:34px;height:34px;border-radius:50%;background:${col}20;color:${col};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;">${(c.name||id).substring(0,2).toUpperCase()}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;font-weight:600;">${c.name||id} <span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;">${id}</span></div>
+        <div style="font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;">${c.lat.toFixed(5)}°N · Batt: ${c.battery||'—'}%</div>
+      </div>
+      <span class="badge ${s==='breach'?'bb':s==='warn'?'bw':'bs'}" style="margin-right:6px;">${s.toUpperCase()}</span>
+      <div class="mcdel" onclick="deleteCow('${id}','${(c.name||id).replace(/'/g,"\\'")}')">✕</div>
+    </div>`;
+  }).join('');
+}
+
+function deleteCow(id,name){
+  showConfirm('Delete '+name+'?','Permanently removes '+id+' from Firebase. Belt stops receiving commands.',()=>{
+    db.ref('cows/'+id).remove()
+      .then(()=>{showToast(name+' removed.','info');renderManageList();})
+      .catch(e=>showToast('Error: '+e.message,'error'));
+  });
+}
+
+async function addNewCow(){
+  const id=document.getElementById('nc-id').value.trim();
+  const name=document.getElementById('nc-name').value.trim();
+  const tag=document.getElementById('nc-tag').value.trim();
+  const batt=parseInt(document.getElementById('nc-batt').value)||100;
+  const lat=parseFloat(document.getElementById('nc-lat').value);
+  const lng=parseFloat(document.getElementById('nc-lng').value);
+  const sig=document.getElementById('nc-signal').value;
+  const errEl=document.getElementById('addErr');
+  if(!id||!name||isNaN(lat)||isNaN(lng)){errEl.style.display='block';errEl.textContent='ID, Name, Latitude and Longitude are required.';return;}
+  if(!/^[a-zA-Z0-9_-]+$/.test(id)){errEl.style.display='block';errEl.textContent='ID must be alphanumeric with no spaces.';return;}
+  errEl.style.display='none';
+  const snap=await db.ref('cows/'+id).once('value');
+  if(snap.exists()){errEl.style.display='block';errEl.textContent=id+' already exists in Firebase.';return;}
+  await db.ref('cows/'+id).set({name,tag:tag||'',latitude:lat,longitude:lng,battery:batt,signal:sig,status:'safe',buzzer:false,motor:false,activity:'Unknown',speed:0});
+  showToast(name+' ('+id+') added!','success');
+  switchMTab('list');renderManageList();
+  ['id','name','tag','batt','lat','lng'].forEach(f=>document.getElementById('nc-'+f).value='');
+}
+
+function switchMTab(tab){
+  ['list','add'].forEach(t=>{
+    document.getElementById('mt-'+t).classList.toggle('active',t===tab);
+    document.getElementById('mp-'+t).style.display=t===tab?'block':'none';
+  });
+  if(tab==='add')document.getElementById('addErr').style.display='none';
+}
+
+// ── Overlays ──
+function openOv(id){document.getElementById(id).classList.add('show');}
+function closeOv(id){document.getElementById(id).classList.remove('show');}
+['ovZoneSuccess','ovZoneName','ovConfirm','ovManage'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)closeOv(id);});
+});
+
+// ── Confirm dialog ──
+function showConfirm(title,msg,onOk,okLabel='Delete'){
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmMsg').textContent=msg;
+  document.getElementById('confirmOkBtn').textContent=okLabel;
+  confirmCb=onOk;openOv('ovConfirm');
+}
+document.getElementById('confirmOkBtn').onclick=()=>{closeOv('ovConfirm');if(confirmCb)confirmCb();};
+
+// ── Toast ──
+function showToast(msg,type='info',ms=3500){
+  const cfg={success:{bg:'rgba(0,217,126,.1)',bc:'rgba(0,217,126,.28)',ic:'#00d97e',lbl:'✓'},error:{bg:'rgba(240,79,79,.1)',bc:'rgba(240,79,79,.28)',ic:'#f04f4f',lbl:'✕'},warn:{bg:'rgba(240,165,0,.1)',bc:'rgba(240,165,0,.28)',ic:'#f0a500',lbl:'!'},info:{bg:'rgba(61,184,245,.1)',bc:'rgba(61,184,245,.28)',ic:'#3db8f5',lbl:'i'}};
+  const t=cfg[type]||cfg.info;
+  const el=document.createElement('div');
+  el.className='toast';el.style.cssText='background:'+t.bg+';border:1px solid '+t.bc+';';
+  el.innerHTML='<div class="ticon" style="background:'+t.bc+';color:'+t.ic+';">'+t.lbl+'</div><span style="flex:1;">'+msg+'</span><span class="tx" onclick="this.parentElement.remove()">✕</span>';
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{el.style.animation='tOut .22s ease forwards';setTimeout(()=>el.remove(),230);},ms);
+}
+
+// ── SMS Breach Alert (Fast2SMS via CORS proxy) ──
+const SMS_API_KEY = '7bIqyxW1PYahjuRD52nXfEJrmBOA3lNZFcv96HsGLMiVdSgzQo9tebTUZkWSaCc0GonDrKdugRvwmFJL'; // 🔑 Paste your Fast2SMS API key
+const SMS_PHONE  = '6369432107';         // 📱 e.g. 9876543210 (no +91)
+
+async function sendSMSAlert(cowName, cowId, lat, lng) {
+  const msg = 'BREACH ALERT! Cow ' + cowName + ' (' + cowId + ') exited safe zone. GPS: https://maps.google.com/?q=' + lat + ',' + lng + ' Time: ' + new Date().toLocaleTimeString();
+
+  // Use corsproxy.io to bypass CORS — free, no signup needed
+  const targetUrl = 'https://www.fast2sms.com/dev/bulkV2';
+  const proxyUrl  = 'https://corsproxy.io/?' + encodeURIComponent(targetUrl);
+
+  try {
+    showToast('📤 Sending SMS...', 'info', 2000);
+    const res = await fetch(proxyUrl, {
+      method: 'POST',
+      headers: {
+        'authorization': SMS_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        route: 'q',
+        message: msg,
+        language: 'english',
+        flash: 0,
+        numbers: SMS_PHONE
+      })
+    });
+    const text = await res.text();
+    console.log('Fast2SMS raw response:', text);
+    let data;
+    try { data = JSON.parse(text); } catch(e) { data = {}; }
+    if (data.return === true) {
+      showToast('📱 SMS sent to ' + SMS_PHONE + '!', 'success');
+    } else {
+      showToast('SMS failed: ' + (data.message || text || 'Unknown error'), 'warn');
+      console.error('SMS failed:', data);
+    }
+  } catch (err) {
+    showToast('SMS error: ' + err.message, 'error');
+    console.error('SMS fetch error:', err);
+  }
+}
+
+// ── Navigation ──
+function navTo(page,el){
+  document.querySelectorAll('.nitem').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  const titles={map:'Live Map — Real-time GPS Tracking',fence:'Geofence Setup',alerts:'Alerts & Notifications',cows:'Manage Cattle'};
+  document.getElementById('pageTitle').textContent=titles[page]||page;
+  if(page==='fence')switchTab('zones',null);
+  if(page==='alerts')switchTab('alerts',null);
+  if(page==='cows'){openOv('ovManage');renderManageList();}
+}
+
+function switchTab(tab,el){
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ppane').forEach(p=>p.classList.remove('active'));
+  if(el){el.classList.add('active');}
+  else{const idx=['overview','detail','zones','alerts'].indexOf(tab);const t=document.querySelectorAll('.ptab')[idx];if(t)t.classList.add('active');}
+  const pane=document.getElementById('pane-'+tab);if(pane)pane.classList.add('active');
+}
+
+// ── Google Maps error handlers — must be on window ──
+window.gm_authFailure=function(){
+  document.getElementById('mapLoader').innerHTML='<div style="text-align:center;padding:30px;"><div style="font-size:28px;margin-bottom:12px;">⚠️</div><div style="font-size:14px;font-weight:700;color:#f04f4f;margin-bottom:8px;">Google Maps API Key Error</div><div style="font-size:11px;color:#6e8aaa;line-height:1.8;">Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:#3db8f5;">Google Cloud Console</a> → Your API Key → Application Restrictions → set to <b style="color:#e2eaf5;">None</b> for local testing.</div></div>';
+  document.getElementById('lastSync').textContent='Maps key error — check console';
+  initFirebase();
+};
+window.mapLoadError=function(){
+  document.getElementById('mapLoader').innerHTML='<div style="text-align:center;padding:30px;"><div style="font-size:28px;margin-bottom:12px;">🌐</div><div style="font-size:14px;font-weight:700;color:#f0a500;margin-bottom:8px;">Maps failed to load</div><div style="font-size:11px;color:#6e8aaa;">Check internet connection and reload.</div></div>';
+  initFirebase();
+};
+
+// ── Mobile nav ──
+let panelVisible=true;
+function mobNavTo(page,el){
+  document.querySelectorAll('.mob-nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  const panel=document.querySelector('.panel');
+  const mapEl=document.getElementById('map');
+  document.getElementById('pageTitle').textContent={map:'Live Map',fence:'Geofence Setup',alerts:'Alerts & Notifications'}[page]||page;
+  if(page==='map'){
+    panel.style.display='none';mapEl.style.cssText='flex:1;max-height:100%;';panelVisible=false;
+  } else if(page==='fence'){
+    panel.style.display='none';mapEl.style.cssText='flex:1;max-height:100%;';panelVisible=false;
+    switchTab('zones',null);
+  } else if(page==='alerts'){
+    panel.style.display='flex';mapEl.style.cssText='flex:none;height:200px;';panelVisible=true;
+    switchTab('alerts',null);
+  }
+}
+function mobTogglePanel(){
+  panelVisible=!panelVisible;
+  const panel=document.querySelector('.panel');
+  const mapEl=document.getElementById('map');
+  const btn=document.getElementById('mnav-panel');
+  if(panelVisible){
+    panel.style.display='flex';mapEl.style.cssText='flex:none;';
+  } else {
+    panel.style.display='none';mapEl.style.cssText='flex:1;max-height:100%;';
+  }
+  btn.classList.toggle('active',panelVisible);
+}
+</script>
+
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCYvZbfdwrecj38S8-Nel0NUMeh_r74CVE&libraries=drawing,geometry&callback=initMap&loading=async&onerror=mapLoadError"></script>
+</body>
+</html>
