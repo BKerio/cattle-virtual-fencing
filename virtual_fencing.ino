@@ -251,7 +251,7 @@ void loadFence() {
     }
     double lng = fbData.doubleData();
 
-    if (lat == 0.0 || lng == 0.0) {
+    if (lat == 0.0 && lng == 0.0) {
       Serial.printf("[Fence] Point %d: zero coords — skipping\n", i);
       continue;
     }
