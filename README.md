@@ -265,14 +265,13 @@ Google Maps
 
 ### Web Application
 
-1. Open the `web` folder.
-2. Open `index.html`.
-3. Configure your Firebase settings.
-4. Configure your Google Maps API key.
-5. Enable the required Google Maps API.
-6. Open the web application in a browser.
-7. Verify that the cow location is displayed on the map.
+> **Note:** The dashboard source is not included in this repository yet.
 
+To set up a dashboard for this firmware:
+
+1. Connect it to the same Firebase Realtime Database as the collar.
+2. Enable the Google Maps JavaScript API and configure your API key.
+3. Verify that the cow location is displayed on the map.
 
 ## Current Implementation
 
