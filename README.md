@@ -127,10 +127,9 @@ These sizes are useful when designing the collar housing.
 
 ### Firmware
 
-* Arduino IDE
-* HTML/CSS
-* ESP32
-* TinyGPS++ library
+* Arduino IDE with ESP32 board support
+* [TinyGPSPlus](https://github.com/mikalhart/TinyGPSPlus) by Mikal Hart
+* [Firebase Arduino Client Library for ESP8266 and ESP32](https://github.com/mobizt/Firebase-ESP-Client) by Mobizt
 
 ### Web Application
 
