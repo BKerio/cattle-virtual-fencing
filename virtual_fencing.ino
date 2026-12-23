@@ -115,6 +115,8 @@ void tokenCB(TokenInfo info) {
   if (info.status == token_status_ready) {
     firebaseReady = true;
     Serial.println("\n[FB] Ready");
+  } else if (info.status == token_status_error) {
+    Serial.printf("\n[FB] Token error: %s\n", info.error.message.c_str());
   }
 }
 
