@@ -56,8 +56,8 @@ bool   firebaseReady = false;
 bool   cowOutside    = false;
 bool   beepPhase     = false;
 bool   gpsFixed      = false;
-float  lastLat       = 0;
-float  lastLng       = 0;
+double lastLat       = 0;
+double lastLng       = 0;
 String lastStatus    = "";
 String lastZoneKey   = "";
 
