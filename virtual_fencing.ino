@@ -32,6 +32,7 @@
 #define SETTINGS_LOAD_MS 10000
 #define FENCE_REFRESH_MS 60000
 #define WIFI_RETRY_MS    30000
+#define SIGNUP_RETRY_MS  30000
 
 // ─────────────────────────────────────────
 // FIREBASE
@@ -54,9 +55,11 @@ unsigned long lastGPSPush      = 0;
 unsigned long lastSettingsLoad = 0;
 unsigned long lastFenceLoad    = 0;
 unsigned long lastWiFiRetry    = 0;
+unsigned long lastSignUp       = 0;
 unsigned long beepTimer        = 0;
 
 bool   firebaseReady = false;
+bool   signedUp      = false;
 bool   cowOutside    = false;
 bool   beepPhase     = false;
 bool   gpsFixed      = false;
@@ -89,6 +92,7 @@ bool   fenceLoaded     = false;
 // ─────────────────────────────────────────
 void stopAll();
 void connectWiFi();
+void signUpFirebase();
 void loadSettings();
 void loadFence();
 void initCow();
@@ -132,7 +136,7 @@ void setup() {
   fbConfig.token_status_callback = tokenCB;
   Firebase.begin(&fbConfig, &fbAuth);
   Firebase.reconnectWiFi(true);
-  Firebase.signUp(&fbConfig, &fbAuth, "", "");
+  signUpFirebase();
 
   unsigned long t = millis();
   while (!firebaseReady && millis() - t < 10000) {
@@ -153,6 +157,11 @@ void setup() {
 // ─────────────────────────────────────────
 void loop() {
   feedGPS();
+
+  if (!signedUp && WiFi.status() == WL_CONNECTED &&
+      millis() - lastSignUp >= SIGNUP_RETRY_MS) {
+    signUpFirebase();
+  }
 
   if (!firebaseReady && Firebase.ready()) {
     firebaseReady = true;
@@ -374,6 +383,18 @@ void connectWiFi() {
   }
   Serial.println(WiFi.status() == WL_CONNECTED ?
     " OK: " + WiFi.localIP().toString() : " FAILED");
+}
+
+// ─────────────────────────────────────────
+// FIREBASE SIGN-UP (anonymous)
+// ─────────────────────────────────────────
+void signUpFirebase() {
+  lastSignUp = millis();
+  signedUp   = Firebase.signUp(&fbConfig, &fbAuth, "", "");
+  if (!signedUp) {
+    Serial.printf("[FB] Sign-up failed: %s\n",
+                  fbConfig.signer.signupError.message.c_str());
+  }
 }
 
 // ─────────────────────────────────────────
