@@ -304,6 +304,11 @@ void loadFence() {
     newCount++;
   }
 
+  if (newCount == MAX_FENCE_POINTS) {
+    Serial.printf("[Fence] Limit of %d points reached — any others are ignored\n",
+                  MAX_FENCE_POINTS);
+  }
+
   if (newCount >= 3) {
     memcpy(fenceLat, newLat, sizeof(fenceLat));
     memcpy(fenceLng, newLng, sizeof(fenceLng));
