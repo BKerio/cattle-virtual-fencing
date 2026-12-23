@@ -39,6 +39,11 @@
 #define WIFI_RETRY_MS    30000
 #define SIGNUP_RETRY_MS  30000
 #define MAX_BEEP_GAP_S   60
+#define GPS_STALE_MS     5000
+
+// Speed thresholds for the activity label (km/h)
+#define RUNNING_KMPH     3.0
+#define MOVING_KMPH      0.5
 
 // ─────────────────────────────────────────
 // FIREBASE
@@ -455,7 +460,7 @@ void feedGPS() {
     lastLng  = gps.location.lng();
     gpsFixed = true;
   }
-  if (gps.location.age() > 5000) gpsFixed = false;
+  if (gps.location.age() > GPS_STALE_MS) gpsFixed = false;
 }
 
 // ─────────────────────────────────────────
@@ -466,8 +471,8 @@ void pushGPS() {
   String sig  = rssi > -55 ? "Strong" : rssi > -70 ? "Medium" : "Weak";
   float  spd  = (gpsFixed && gps.speed.isValid()) ? gps.speed.kmph() : 0.0;
   String act  = "Resting";
-  if      (spd > 3.0) act = "Running";
-  else if (spd > 0.5) act = "Moving";
+  if      (spd > RUNNING_KMPH) act = "Running";
+  else if (spd > MOVING_KMPH) act = "Moving";
   else if (gpsFixed)  act = "Grazing";
 
   String newStatus = lastStatus.isEmpty() ? "safe" : lastStatus;
