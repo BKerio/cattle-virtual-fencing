@@ -257,10 +257,10 @@ Google Maps
 1. Install Arduino IDE.
 2. Install ESP32 board support.
 3. Install the required libraries.
-4. Open the firmware file from the `firmware` folder.
-5. Enter your WiFi credentials.
-6. Configure your Firebase database URL.
-7. Configure the GPS and actuator pins.
+4. Copy `secrets.example.h` to `secrets.h` and enter your WiFi credentials, Firebase API key and database URL.
+5. Open [virtual_fencing.ino](virtual_fencing.ino). Arduino IDE requires the folder to be named `virtual_fencing`.
+6. Select the **DOIT ESP32 DEVKIT V1** board and its port.
+7. Check that the pin numbers at the top of the sketch match your wiring.
 8. Upload the code to the ESP32.
 9. Open Serial Monitor and verify GPS and WiFi status.
 
