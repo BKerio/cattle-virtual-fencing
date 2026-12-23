@@ -20,4 +20,5 @@ Thumbs.db
 # Environment and secret files
 .env
 .env.*
+secrets.h
 secrets/
