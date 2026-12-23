@@ -132,6 +132,7 @@ void setup() {
   pinMode(MOTOR_PIN,  OUTPUT);
   stopAll();
 
+  gpsSerial.setRxBufferSize(1024);  // must be set before begin()
   gpsSerial.begin(GPS_BAUD, SERIAL_8N1, GPS_RX_PIN, GPS_TX_PIN);
   Serial.println("[GPS] UART2 started");
 
