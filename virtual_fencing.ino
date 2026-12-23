@@ -233,21 +233,28 @@ void loadFence() {
 
   Serial.println("[Fence] Using zone: " + zoneKey);
 
-  fencePointCount = 0;
+  // Download into a buffer so a failed request cannot leave a partial fence
+  static double newLat[MAX_FENCE_POINTS];
+  static double newLng[MAX_FENCE_POINTS];
+  int newCount = 0;
 
   for (int i = 0; i < MAX_FENCE_POINTS; i++) {
     String latPath = zonesPath + "/" + zoneKey + "/path/" + i + "/lat";
     String lngPath = zonesPath + "/" + zoneKey + "/path/" + i + "/lng";
 
     if (!Firebase.RTDB.getDouble(&fbData, latPath.c_str())) {
+      if (fbData.httpCode() != FIREBASE_ERROR_PATH_NOT_EXIST) {
+        Serial.println("[Fence] Download failed — keeping current fence");
+        return;
+      }
       Serial.printf("[Fence] No point at index %d — done\n", i);
       break;
     }
     double lat = fbData.doubleData();
 
     if (!Firebase.RTDB.getDouble(&fbData, lngPath.c_str())) {
-      Serial.printf("[Fence] Point %d missing lng — skipping\n", i);
-      continue;
+      Serial.printf("[Fence] Point %d has no lng — keeping current fence\n", i);
+      return;
     }
     double lng = fbData.doubleData();
 
@@ -256,19 +263,22 @@ void loadFence() {
       continue;
     }
 
-    fenceLat[fencePointCount] = lat;
-    fenceLng[fencePointCount] = lng;
-    Serial.printf("[Fence] Point %d: %.8f, %.8f\n", fencePointCount, lat, lng);
-    fencePointCount++;
+    newLat[newCount] = lat;
+    newLng[newCount] = lng;
+    Serial.printf("[Fence] Point %d: %.8f, %.8f\n", newCount, lat, lng);
+    newCount++;
   }
 
-  if (fencePointCount >= 3) {
+  if (newCount >= 3) {
+    memcpy(fenceLat, newLat, sizeof(fenceLat));
+    memcpy(fenceLng, newLng, sizeof(fenceLng));
+    fencePointCount = newCount;
     fenceLoaded = true;
     lastZoneKey = zoneKey;
     Serial.println("[Fence] Loaded " + String(fencePointCount) + " points OK");
   } else {
     fenceLoaded = false;
-    Serial.println("[Fence] Not enough points — found: " + String(fencePointCount));
+    Serial.println("[Fence] Not enough points — found: " + String(newCount));
   }
 }
 
