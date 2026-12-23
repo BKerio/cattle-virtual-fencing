@@ -93,6 +93,8 @@ ESP32
 | <img src="images/components/tp4056-charger.png" width="180"> | **TP4056 USB-C charger with protection** | Charges the battery and protects it from overcharge, over-discharge and short circuit |
 | <img src="images/components/buck-boost-converter.png" width="180"> | **DC-DC auto buck-boost converter** | Provides a steady supply voltage as the battery voltage drops |
 
+> **Check the converter's input range.** The pictured board is rated for 5-30 V input, but a single 18650 cell supplies only about 3.0-4.2 V. Use a boost converter that accepts 3 V input, and set its output to 5 V before connecting the ESP32.
+
 ### Long-Range Communication
 
 | Image | Component | Purpose |
