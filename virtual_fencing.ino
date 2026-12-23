@@ -31,6 +31,7 @@
 #define GPS_PUSH_MS      3000
 #define SETTINGS_LOAD_MS 10000
 #define FENCE_REFRESH_MS 60000
+#define WIFI_RETRY_MS    30000
 
 // ─────────────────────────────────────────
 // FIREBASE
@@ -52,6 +53,7 @@ HardwareSerial gpsSerial(2);
 unsigned long lastGPSPush      = 0;
 unsigned long lastSettingsLoad = 0;
 unsigned long lastFenceLoad    = 0;
+unsigned long lastWiFiRetry    = 0;
 unsigned long beepTimer        = 0;
 
 bool   firebaseReady = false;
@@ -159,7 +161,8 @@ void loop() {
     initCow();
   }
 
-  if (millis() - lastSettingsLoad > SETTINGS_LOAD_MS) {
+  if (WiFi.status() == WL_CONNECTED &&
+      millis() - lastSettingsLoad > SETTINGS_LOAD_MS) {
     lastSettingsLoad = millis();
     loadSettings();
     loadFence();
@@ -172,7 +175,12 @@ void loop() {
 
   runBeepPattern();
 
-  if (WiFi.status() != WL_CONNECTED) connectWiFi();
+  if (WiFi.status() != WL_CONNECTED &&
+      millis() - lastWiFiRetry >= WIFI_RETRY_MS) {
+    lastWiFiRetry = millis();
+    Serial.println("[WiFi] Lost — reconnecting");
+    WiFi.reconnect();
+  }
 }
 
 // ─────────────────────────────────────────
