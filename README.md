@@ -6,7 +6,7 @@ An IoT-based smart livestock monitoring system that uses GPS, ESP32, Firebase, a
 
 Traditional livestock management often depends on physical fencing and continuous manual monitoring. These methods can be costly, difficult to maintain, and ineffective for monitoring animals over large areas.
 
-This project introduces a **virtual fencing system** where the owner can define a geographical boundary on a map and monitor the cow's real-time location
+This project introduces a **virtual fencing system** where the owner can define a geographical boundary on a map and monitor the cow's real-time location.
 
 The system detects the cow's position using GPS and compares it with the predefined virtual boundary. When the cow approaches the boundary, a buzzer provides a warning. When the cow moves outside the boundary, a vibration motor is activated and the owner's web dashboard displays the cow's status.
 
@@ -29,6 +29,17 @@ The system detects the cow's position using GPS and compares it with the predefi
 * Firebase Realtime Database
 * ESP32-based IoT system
 * Web dashboard for monitoring
+
+## Repository Contents
+
+| Path | Contents |
+|---|---|
+| [virtual_fencing.ino](virtual_fencing.ino) | ESP32 firmware |
+| [secrets.example.h](secrets.example.h) | Template for WiFi and Firebase credentials |
+| [BillOfMaterials.xlsx](BillOfMaterials.xlsx) | Parts list |
+| [hardware/](hardware/) | Wiring diagram and connection notes |
+| [docs/](docs/) | Firebase data structure |
+| [project-abstract.md](project-abstract.md) | Project abstract |
 
 ## System Architecture
 
