@@ -341,6 +341,9 @@ Design ideas taken from these collars:
 * Battery capacity limits operating time.
 * GPS may take time to obtain a position after startup.
 * The current prototype is designed primarily for a single monitored cow.
+* The near-boundary warning is not implemented in the firmware yet. The buzzer and the vibration motor both start when the cow is outside the boundary.
+* The battery level sent to Firebase is a fixed placeholder (85%), not a measurement.
+* Only the first zone in the database is used, with up to 20 points.
 
 ## Future Scope
 
