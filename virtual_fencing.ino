@@ -7,10 +7,15 @@
 // ─────────────────────────────────────────
 // CONFIG
 // ─────────────────────────────────────────
+// Copy secrets.example.h to secrets.h and put your credentials there.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
 #define WIFI_SSID      "WIFI SSID"
 #define WIFI_PASSWORD  "WIFI PASSWORD"
 #define API_KEY        "FIREBASE API_KEY"
 #define DATABASE_URL   "FIREBASE DATABASE_URL"
+#endif
 
 #define COW_ID   "cow001"
 #define COW_NAME "Bella"
