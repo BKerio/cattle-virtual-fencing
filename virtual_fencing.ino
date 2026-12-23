@@ -262,6 +262,10 @@ void loadFence() {
     return;
   }
 
+  if (zoneCount > 1) {
+    Serial.printf("[Fence] %u zones found — only the first is used\n",
+                  (unsigned)zoneCount);
+  }
   Serial.println("[Fence] Using zone: " + zoneKey);
 
   // Download into a buffer so a failed request cannot leave a partial fence
