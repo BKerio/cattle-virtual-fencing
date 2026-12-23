@@ -409,8 +409,6 @@ void feedGPS() {
 // PUSH GPS + FENCE CHECK
 // ─────────────────────────────────────────
 void pushGPS() {
-  if (!Firebase.ready()) return;
-
   int    rssi = WiFi.RSSI();
   String sig  = rssi > -55 ? "Strong" : rssi > -70 ? "Medium" : "Weak";
   float  spd  = (gpsFixed && gps.speed.isValid()) ? gps.speed.kmph() : 0.0;
@@ -438,6 +436,9 @@ void pushGPS() {
     if (newStatus == "breach") setCowBreached();
     else                       setCowSafe();
   }
+
+  // Alerts above work offline; only the upload needs Firebase
+  if (!Firebase.ready()) return;
 
   FirebaseJson upd;
   upd.set("battery",  85);
