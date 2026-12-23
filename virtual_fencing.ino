@@ -33,6 +33,7 @@
 #define FENCE_REFRESH_MS 60000
 #define WIFI_RETRY_MS    30000
 #define SIGNUP_RETRY_MS  30000
+#define MAX_BEEP_GAP_S   60
 
 // ─────────────────────────────────────────
 // FIREBASE
@@ -365,8 +366,8 @@ void loadSettings() {
   if (result.success) {
     String v = result.stringValue;
     v.replace(" s", ""); v.trim();
-    int s = v.toInt();
-    beepOffMs = (s >= 1) ? (unsigned long)s * 1000UL : 1000UL;
+    long s = constrain(v.toInt(), 1L, (long)MAX_BEEP_GAP_S);
+    beepOffMs = (unsigned long)s * 1000UL;
     Serial.println("[Settings] Beep gap: " + String(beepOffMs) + "ms");
   }
 }
