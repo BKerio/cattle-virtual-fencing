@@ -428,8 +428,11 @@ void initCow() {
   json.set("motor",     false);
   json.set("activity",  "Unknown");
   json.set("speed",     0.0);
-  Firebase.RTDB.setJSON(&fbData, cowPath.c_str(), &json);
-  Serial.println("[FB] Cow created");
+  if (Firebase.RTDB.setJSON(&fbData, cowPath.c_str(), &json)) {
+    Serial.println("[FB] Cow created");
+  } else {
+    Serial.println("[FB] Cow not created: " + fbData.errorReason());
+  }
 }
 
 // ─────────────────────────────────────────
@@ -497,5 +500,7 @@ void pushGPS() {
     upd.set("activity", "Searching GPS...");
   }
 
-  Firebase.RTDB.updateNode(&fbData, cowPath.c_str(), &upd);
+  if (!Firebase.RTDB.updateNode(&fbData, cowPath.c_str(), &upd)) {
+    Serial.println("[FB] Update failed: " + fbData.errorReason());
+  }
 }
