@@ -1,5 +1,7 @@
 # Hardware Connections
 
+![Wiring diagram](connection.png)
+
 ## Components
 
 - ESP32
@@ -40,3 +42,6 @@ ESP32 GPIO22
 2N2222 Collector → Motor -
 
 Motor + → Motor supply
+```
+
+Connect a flyback diode across the motor, with its cathode (striped end) to Motor +.
