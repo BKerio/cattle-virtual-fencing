@@ -44,7 +44,6 @@
 // FIREBASE
 // ─────────────────────────────────────────
 FirebaseData   fbData;
-FirebaseData   fbStream;
 FirebaseAuth   fbAuth;
 FirebaseConfig fbConfig;
 
