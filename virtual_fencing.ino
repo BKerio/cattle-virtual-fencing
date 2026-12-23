@@ -204,8 +204,12 @@ void loadFence() {
   Serial.println("[Fence] Loading from Firebase...");
 
   if (!Firebase.RTDB.getJSON(&fbData, zonesPath.c_str())) {
-    Serial.println("[Fence] No zones found");
-    fenceLoaded = false;
+    if (fbData.httpCode() == FIREBASE_ERROR_PATH_NOT_EXIST) {
+      Serial.println("[Fence] No zones found");
+      fenceLoaded = false;
+    } else {
+      Serial.println("[Fence] Request failed — keeping current fence");
+    }
     return;
   }
 
