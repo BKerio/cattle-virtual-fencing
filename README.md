@@ -277,6 +277,19 @@ To set up a dashboard for this firmware:
 
 See [Firebase Data Structure](docs/firebase-data.md) for the database paths and fields.
 
+## Troubleshooting
+
+Open Serial Monitor at 115200 baud and look for these messages:
+
+| Message | What to check |
+|---|---|
+| `[WiFi] Connecting... FAILED` | Network name and password. The ESP32 supports only 2.4 GHz networks. |
+| `[FB] Sign-up failed` | API key, and that anonymous sign-in is enabled in Firebase |
+| `[GPS] No data from module` | GPS power, TX/RX wiring and baud rate |
+| `[GPS] No fix` | Move outdoors with a clear view of the sky. The first fix can take several minutes. |
+| `[Fence] No zones found` | That a zone exists under `/zones` in the database |
+| `[Fence] Not enough points` | That the zone has at least 3 points |
+
 ## Current Implementation
 
 The current system demonstrates:
