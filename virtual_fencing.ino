@@ -30,6 +30,7 @@
 // ─────────────────────────────────────────
 #define GPS_PUSH_MS      3000
 #define SETTINGS_LOAD_MS 10000
+#define FENCE_REFRESH_MS 60000
 
 // ─────────────────────────────────────────
 // FIREBASE
@@ -50,6 +51,7 @@ HardwareSerial gpsSerial(2);
 // ─────────────────────────────────────────
 unsigned long lastGPSPush      = 0;
 unsigned long lastSettingsLoad = 0;
+unsigned long lastFenceLoad    = 0;
 unsigned long beepTimer        = 0;
 
 bool   firebaseReady = false;
@@ -229,8 +231,9 @@ void loadFence() {
   zonesJson.iteratorGet(0, zoneType, zoneKey, zoneVal);
   zonesJson.iteratorEnd();
 
-  // Skip if same zone already loaded
-  if (fenceLoaded && zoneKey == lastZoneKey) {
+  // Skip if the same zone was loaded recently
+  if (fenceLoaded && zoneKey == lastZoneKey &&
+      millis() - lastFenceLoad < FENCE_REFRESH_MS) {
     Serial.println("[Fence] Already loaded — skipping");
     return;
   }
@@ -279,6 +282,7 @@ void loadFence() {
     fencePointCount = newCount;
     fenceLoaded = true;
     lastZoneKey = zoneKey;
+    lastFenceLoad = millis();
     Serial.println("[Fence] Loaded " + String(fencePointCount) + " points OK");
   } else {
     fenceLoaded = false;
