@@ -458,7 +458,8 @@ void pushGPS() {
     Serial.printf("[GPS] %.6f, %.6f — %s fence\n",
                   lastLat, lastLng, inside ? "INSIDE" : "OUTSIDE");
   } else if (gpsFixed && !fenceLoaded) {
-    Serial.println("[GPS] Fix OK but no fence loaded yet");
+    newStatus = "safe";
+    Serial.println("[GPS] Fix OK but no fence loaded");
   } else {
     Serial.println("[GPS] No fix");
   }
