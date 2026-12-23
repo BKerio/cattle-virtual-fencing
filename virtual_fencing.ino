@@ -470,6 +470,8 @@ void pushGPS() {
   } else if (gpsFixed && !fenceLoaded) {
     newStatus = "safe";
     Serial.println("[GPS] Fix OK but no fence loaded");
+  } else if (gps.charsProcessed() < 10) {
+    Serial.println("[GPS] No data from module — check wiring and baud rate");
   } else {
     Serial.println("[GPS] No fix");
   }
