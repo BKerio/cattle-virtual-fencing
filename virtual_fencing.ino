@@ -405,6 +405,10 @@ void initCow() {
     Serial.println("[FB] Cow exists");
     return;
   }
+  if (fbData.httpCode() != FIREBASE_ERROR_PATH_NOT_EXIST) {
+    Serial.println("[FB] Could not read cow record — not creating one");
+    return;
+  }
   FirebaseJson json;
   json.set("name",      COW_NAME);
   json.set("tag",       COW_TAG);
