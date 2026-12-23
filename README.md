@@ -273,6 +273,8 @@ To set up a dashboard for this firmware:
 2. Enable the Google Maps JavaScript API and configure your API key.
 3. Verify that the cow location is displayed on the map.
 
+See [Firebase Data Structure](docs/firebase-data.md) for the database paths and fields.
+
 ## Current Implementation
 
 The current system demonstrates:
